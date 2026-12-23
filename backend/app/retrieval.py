@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from . import models
@@ -253,13 +253,15 @@ def ingest_knowledge_base(
 
 
 class Retriever:
-    """In-memory vector + BM25 + RRF index backed by SQLite rows."""
+    """Hybrid retriever using PostgreSQL pgvector + BM25/RRF (SQLite fallback for tests)."""
 
-    def __init__(self, dim: int = 384):
+    def __init__(self, dim: int = 384, session_factory: Any | None = None):
         self.dim = dim
+        self.session_factory = session_factory
         self.entries: list[dict[str, Any]] = []
         self.matrix: np.ndarray | None = None
         self.bm25: BM25Index | None = None
+        self.vector_backend = "numpy"
 
     def rebuild(self, session: Session) -> int:
         rows = session.execute(
@@ -271,7 +273,7 @@ class Retriever:
         entries: list[dict[str, Any]] = []
         vectors: list[list[float]] = []
         for chunk, doc in rows:
-            emb = chunk.embedding if isinstance(chunk.embedding, list) else []
+            emb = list(chunk.embedding) if chunk.embedding is not None else []
             if len(emb) != self.dim:
                 continue
             source = doc
@@ -295,6 +297,11 @@ class Retriever:
         self.bm25 = BM25Index(
             [bm25_tokens(entry["title"] + " " + entry["content"]) for entry in entries]
         )
+        self.vector_backend = (
+            "pgvector"
+            if session.bind is not None and session.bind.dialect.name == "postgresql"
+            else "numpy"
+        )
         return len(entries)
 
     def _eligible(self, entry: dict[str, Any], device_model: str | None) -> bool:
@@ -314,7 +321,23 @@ class Retriever:
         if not self.entries or self.matrix is None:
             return []
         qvec = np.asarray(hashed_embedding(query, self.dim, is_query=True), dtype=np.float32)
-        dense_scores = self.matrix @ qvec
+        if self.vector_backend == "pgvector" and self.session_factory is not None:
+            qliteral = "[" + ",".join(f"{float(v):.7f}" for v in qvec) + "]"
+            with self.session_factory() as session:
+                rows = session.execute(
+                    text(
+                        "SELECT chunk_id, 1 - (embedding <=> CAST(:qvec AS vector)) AS score "
+                        "FROM chunks"
+                    ),
+                    {"qvec": qliteral},
+                ).all()
+            by_chunk = {row[0]: float(row[1]) for row in rows}
+            dense_scores = np.asarray(
+                [by_chunk.get(entry["chunk_id"], -1.0) for entry in self.entries],
+                dtype=np.float32,
+            )
+        else:
+            dense_scores = self.matrix @ qvec
         eligible = [
             i for i, entry in enumerate(self.entries) if self._eligible(entry, device_model)
         ]

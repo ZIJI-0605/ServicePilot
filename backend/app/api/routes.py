@@ -436,3 +436,128 @@ def readyz(request: Request) -> dict[str, Any]:
         "retrieval_mode": ctx.settings.retrieval_mode,
         "engine_mode": ctx.settings.llm_mode,
     }
+
+
+@router.get("/admin/overview")
+def admin_overview(
+    request: Request,
+    supervisor: models.User = Depends(require_supervisor),
+    session: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Operations cockpit data for supervisors (aggregated, non-sensitive)."""
+
+    def count(model: Any) -> int:
+        return int(session.scalar(select(func.count()).select_from(model)) or 0)
+
+    work_by_status = {
+        status: int(total)
+        for status, total in session.execute(
+            select(models.WorkOrder.status, func.count()).group_by(models.WorkOrder.status)
+        ).all()
+    }
+    approval_by_status = {
+        status: int(total)
+        for status, total in session.execute(
+            select(models.ApprovalRequest.status, func.count()).group_by(models.ApprovalRequest.status)
+        ).all()
+    }
+    run_by_status = {
+        status: int(total)
+        for status, total in session.execute(
+            select(models.Run.status, func.count()).group_by(models.Run.status)
+        ).all()
+    }
+    run_stats = session.execute(
+        select(
+            func.coalesce(func.avg(models.Run.latency_ms), 0.0),
+            func.coalesce(func.sum(models.Run.input_tokens), 0),
+            func.coalesce(func.sum(models.Run.output_tokens), 0),
+        ).where(models.Run.status == "completed")
+    ).one()
+    doc_type_counts = {
+        doc_type: int(total)
+        for doc_type, total in session.execute(
+            select(models.Document.doc_type, func.count())
+            .where(models.Document.status == "active")
+            .group_by(models.Document.doc_type)
+        ).all()
+    }
+    embedding_model = session.scalar(select(func.max(models.Chunk.embedding_model))) or ""
+    ctx = request.app.state.ctx
+    audit_rows = session.scalars(
+        select(models.AuditLog).where(models.AuditLog.action.not_in(["auth.login_failed"]))
+        .order_by(models.AuditLog.id.desc()).limit(12)
+    ).all()
+    audit = [
+        {
+            "id": row.id,
+            "action": row.action,
+            "actor_role": row.actor_role,
+            "resource_type": row.resource_type,
+            "resource_id": row.resource_id,
+            "from_state": row.from_state,
+            "to_state": row.to_state,
+            "created_at": iso(row.created_at),
+        }
+        for row in audit_rows
+    ]
+    return {
+        "generated_at": iso(models.utcnow()),
+        "counts": {
+            "users": count(models.User),
+            "stores": count(models.Store),
+            "devices": count(models.Device),
+            "documents": count(models.Document),
+            "chunks": count(models.Chunk),
+            "work_orders": count(models.WorkOrder),
+            "conversations": count(models.Conversation),
+            "messages": count(models.Message),
+            "audit_events": count(models.AuditLog),
+        },
+        "work_orders_by_status": work_by_status,
+        "approvals_by_status": approval_by_status,
+        "runs_by_status": run_by_status,
+        "runs": {
+            "total": count(models.Run),
+            "avg_latency_ms": round(float(run_stats[0] or 0.0), 2),
+            "input_tokens": int(run_stats[1] or 0),
+            "output_tokens": int(run_stats[2] or 0),
+        },
+        "knowledge": {"documents_by_type": doc_type_counts, "embedding_model": embedding_model},
+        "runtime": {
+            "database_dialect": ctx.engine.dialect.name,
+            "vector_backend": ctx.retriever.vector_backend,
+            "llm_mode": ctx.settings.llm_mode,
+            "llm_model": ctx.settings.model_label,
+            "llm_provider": ctx.ai.provider,
+        },
+        "audit": audit,
+    }
+
+
+@router.get("/admin/audit-logs")
+def admin_audit_logs(
+    limit: int = 50,
+    supervisor: models.User = Depends(require_supervisor),
+    session: Session = Depends(get_db),
+) -> dict[str, Any]:
+    rows = session.scalars(
+        select(models.AuditLog).order_by(models.AuditLog.id.desc()).limit(max(1, min(limit, 200)))
+    ).all()
+    return {
+        "events": [
+            {
+                "id": row.id,
+                "action": row.action,
+                "actor_id": row.actor_id,
+                "actor_role": row.actor_role,
+                "resource_type": row.resource_type,
+                "resource_id": row.resource_id,
+                "run_id": row.run_id,
+                "from_state": row.from_state,
+                "to_state": row.to_state,
+                "created_at": iso(row.created_at),
+            }
+            for row in rows
+        ]
+    }

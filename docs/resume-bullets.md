@@ -1,54 +1,43 @@
-# 简历表达｜只写实际做过并验证过的内容
+# ServicePilot v2 简历/面试口径（只写实际做到）
 
-> 以下是基于 **当前交付 v1.0 离线演示版** 的可用表述。没有实测的功能/数字不要加；特别不要写 React、PostgreSQL/pgvector、Docker、真实大模型准确率或真实企业上线。
+## 一句话项目定位
 
-## 推荐项目标题行
+**ServicePilot — 企业级售后 AI Agent 平台（个人全栈项目）**：真实 DeepSeek 模型 + PostgreSQL/pgvector + LangGraph，原生 function calling 只读工具、Critic 事实审核、Human-in-the-loop 审批与幂等执行，配套运营驾驶舱、Prometheus 指标与真实模型评测。
 
-**ServicePilot｜设备售后可追溯智能工单助手（个人项目，合成数据）**　2026.12–2027.02（或实际起止）  
-独立开发｜Python · FastAPI · SQLAlchemy · SQLite · LangGraph · 原生 JavaScript · BM25/RRF · pytest
+## 简历项目条目（建议 v2 版本，3–4 条）
 
-## 推荐 3 条要点（可直接放一页简历）
+- 设计并实现售后客服 **Agentic RAG** 工作流（FastAPI + LangGraph + DeepSeek）：模型完成意图/槽位分析、原生 function calling 规划只读工具、依据 46 份合成手册/案例生成带 E编号的结构化回答；独立 **Critic** 逐条审核引用支持，不通过带意见自动重写一次后仍不通过则安全中止，降低无依据输出。
+- 将持久化升级为**真实 PostgreSQL 线协议 + pgvector**：原生 `vector(384)` 列、数据库内 cosine 距离 + BM25 + RRF 混合检索，SQLAlchemy 连接池/事务覆盖用户、会话、工单、审批、审计、trace。信息模式/集成测试验证 `udt_name=vector` 与 `retriever.vector_backend=pgvector`。
+- 保持**人机边界**：写工具不对模型暴露，只生成受约束提案 → 主管审批（Human-in-the-loop interrupt）→ 服务端固化参数哈希、DB 条件更新与唯一幂等键，批准前0写入，重复/并发/进程重启只建一张 draft；RBAC、对象隔离、不可变审计。
+- 建设企业可观测与评测：主管**运营驾驶舱**（真实 DB 聚合KPI/工单分布/审计）、`/metrics` Prometheus；**真实 `deepseek-flash` dev 36条** 端到端规则代理评测：意图100%、最终动作91.7%、Recall@5 100%、MRR@10 0.856、工具参数100%、p50 4.54s / p95 12.58s，累计 147,756/18,859 真实输入/输出 tokens；未审批建单0。另有 v1 离线回归与 **44 pytest 全部通过**（含真实 PG/pgvector 集成、原生工具调用+Critic 协议 Mock）。
 
-- **系统闭环**：独立设计并实现设备售后智能工单助手，基于 FastAPI + SQLAlchemy/SQLite 与 LangGraph 受控工作流，打通“意图识别/槽位抽取 → 工具查询 → RAG 诊断 → 引用校验 → 建单提案 → 主管审批 → 草稿工单”全链路；交付带证据抽屉、审批中心与 trace 的可交互前端。
-- **检索与评测**：构建 46 份合成设备手册/政策/SOP（152 个 chunks）的知识库，实现本地 hashed n-gram 向量 + BM25 + RRF 混合检索；在 72 条冻结合成测试集上，将 Recall@5 从纯向量基线 95.8% 提升至 100%、MRR@10 从 0.826 提升至 0.898，引用编号/证据完整性校验通过率 100%（离线确定性引擎回归结果，非真实 LLM 准确率）。
-- **可信执行**：把写操作从模型工具中剥离为“提案 → 人工审批 → 服务端执行”，使用参数哈希、条件状态更新与幂等唯一键，确保审批前 0 写入、重复/并发批准只生成 1 张草稿；编写并跑通 41 项 pytest（含 RBAC、跨用户隔离、提示注入、5 线程并发与进程重启后审批）。
+## 技术栈（只列实际使用）
 
-## 若 JD 偏后端/工程质量，可加第 4 条
+Python、FastAPI、Pydantic、SQLAlchemy 2、psycopg3、**PostgreSQL 18/19 线协议 + pgvector**、LangGraph（StateGraph/interrupt）、DeepSeek API（OpenAI-compatible Chat Completions / 原生 tools function calling）、httpx、NumPy（本地 hashed n-gram 特征向量 + BM25）、原生 HTML/CSS/JS SPA、pytest、Prometheus client、Dockerfile/docker-compose（容器未在本机实跑）。
 
-- 实现 HttpOnly 会话、scrypt 密码哈希、RBAC、对象级隔离、统一错误包、安全响应头与审计/trace；无外部模型 Key 时采用离线确定性引擎，保留 OpenAI-compatible 适配层并用 MockTransport 验证 JSON 重试/超时映射，保证演示可复现。
+## 面试 STAR（建议）
 
-## 技能栏增量（只列能解释的）
+- **S**：售后坐席知识分散、回答无出处、模型建单有越权风险；v1 只有 SQLite/离线规则引擎，不能证明真实 LLM/数据库/Agent 能力。
+- **T**：升级为真实数据库、真实模型与可审计的 Agent，同时不牺牲“建单必须人工批准”的安全边界。
+- **A**：重写模型适配器（短连接/硬超时/退避、Pydantic JSON、usage、`thinking: disabled`），增加原生 function-calling 工具规划、Critic 二次审核、确定性引用校验/无依据裁剪；迁移真实 PostgreSQL+pgvector 并解决本机无 Docker/管理员不能起原生 PG → 用 PGlite 真实 PostgreSQL WASM 线协议 sidecar + psycopg 禁用命名 prepared statement 兼容；补运营总览/Prometheus/真实评测。
+- **R**：44 tests全过；真实 dev（36条）意图100%/动作91.7%/Recall@5 100%/p95 12.58s/真实 tokens 166,615；审批前0写入、并发/重启1张草稿；6个真实失败点完整记录，不夸称人工准确率/生产上线。
 
-Python、FastAPI、SQLAlchemy、SQLite、REST/RBAC、LangGraph、RAG、BM25/RRF、Prompt/JSON Schema 结构化输出、pytest、原生 JavaScript/HTML/CSS、Git。  
-**不要写**：React/Vue（本项目没用）、PostgreSQL/pgvector（没用）、Docker/K8s（未实跑）、TensorFlow/PyTorch微调（不是本项目）、大模型训练/微调（没做）。
+## 关键数字及边界（必须带口径）
 
-## 面试口径：项目是什么/不是什么
+| 数字 | 口径 |
+|---|---|
+| 真实 dev 36，意图100%、最终动作91.7% | `deepseek-flash` + PostgreSQL/pgvector；规则/关键词代理评分，非人工语义准确率；含2条HTTP级安全失败；只跑 dev，未跑真实 test |
+| Recall@5 100%、MRR@10 0.856、工具精确匹配100%（34条有效轨迹） | 合成语料/检索标签与工具参数代理；不能外推真实业务 |
+| 抽取式逐字可追溯 20.5% | 只做逐字匹配，真实模型改写会低估；**不能写成语义准确率/正确率** |
+| p50 4.54s / p95 12.58s、147,756 / 18,859 tokens | TestClient 端到端实际、API usage 实际；没有供应商计价不报金额 |
+| 离线 v1 test72 B2 动作100%，Recall@5 100%，MRR0.898 | **离线确定性规则引擎/SQLite 回归，不是真实 LLM**，绝不混写 |
+| 44 pytest passed | 本轮实跑含真实 PG 集成测试1项 + Mock LLM Agent1项 + 其他42；1 warning 为 TestClient deprecation |
+| PostgreSQL / pgvector | 本机是真实 PostgreSQL 19.0 WASM 线协议（PGlite）非独立生产 PG；容器 pgvector16 compose 未实跑 |
+| 46 docs / 152 chunks / 36 devices / 24 orders | 全合成数据 |
 
-**30 秒：**
-> 我在海康做技术支持时看到售后需要跨手册、政策、设备库和工单系统反复核对。为了证明自己的 AI 应用工程能力，我用全合成数据做了 ServicePilot：它有可点击原文的 RAG 诊断、只读工具查询、受控建单提案和主管审批。当前为了无 Key 可复现，演示用离线确定性抽取引擎；我重点验证了引用链路、人工审批和幂等，并做了向量/混合检索的离线对比。
+## 可能被追问
 
-**被问数字时：**
-> 报告里的 Recall@5 100% 是 72 条合成测试集、本地字符/词特征向量的离线回归结果，不代表真实大模型或真实用户准确率。真实 LLM 接入有 OpenAI-compatible 适配代码和协议单测，但本机没有 Key，还没做真实调用和人工语义评审；这是我下一步，不会混在一起报。
-
-**被问哪些是你独立做的：**
-> 数据模型、审批与幂等边界、检索与评测设计、失败分析和最终验收由我确认；AI 编码助手帮助写代码和测试，但每个结论都落到实际文件、运行命令与测试/报告；我能解释关键实现并复现主路径。
-
-## 面试前能回答的核心问题
-
-1. 为什么是“受控工作流”而不是自由多 Agent？——可测、可审计、写操作风险；LLM 只做语义子任务，权限/状态机在代码。
-2. 引用怎么校验？——只允许本次 evidence 的 E 编号；无编号/编造编号中止；抽取文本可在引用原文找到；无依据阈值→拒答；真实 LLM 语义忠实性仍需人工/judge。
-3. 为什么 BM25 有帮助？——型号/错误码/政策数字等精确词；向量 hashed 特征召回语义泛化有限；RRF 融合两个排名。
-4. 人工审批怎么防绕过？——独立只读/写路径；agent API 403；服务端条件更新+数据库参数/hash；写工单只在执行器；拒绝不写。
-5. 重复批准为什么只一张？——`idempotency_key=approval:<id>` UNIQUE；事务内写工单+状态 executed+结果+审计；冲突重读；5 线程/重启测试。
-6. `interrupt()` 恢复重跑节点为什么安全？——等待节点无副作用；审批记录在 interrupt 前已落库；执行器幂等；重启无 checkpoint 时从数据库权威状态执行。
-7. 为什么有令牌/成本是估算？——离线引擎不调用付费 API，Token 是字符估算；真实模型接后应记真实 usage/延迟/成本，不能沿用 0 成本说法。
-8. 最大局限？——合成小数据、规则分析器、hashed embedding 非预训练、真实 LLM 未实网评审、无生产部署；能讲 3 条改进和验证方法。
-9. 你修过的 bug？——举例：业务 pending intent 仅补序列号被误判 diagnose；查询“红灯常亮…是升级失败吗”被假设尾句带偏→症状查询压缩；并发测试用了根目录旧 DB 造成假失败→独立临时库验证真实幂等。
-10. 若明天接真实模型？——配置 env smoke→Pydantic 校验→重跑 dev/test→人工校准 judge→记录真实成本延迟→再决定是否上简历。
-
-## 不能写在简历上的句子
-
-- ❌ “基于 GPT-4/DeepSeek 实现，回答准确率 100%”（没调用真实模型、离线指标不是准确率）。
-- ❌ “使用 React + PostgreSQL/pgvector + Docker 部署上线”（实际不是这些栈）。
-- ❌ “已服务 100+ 门店 / 提升效率 30%”（那是海康技术支持经历，不是这个个人项目效果）。
-- ❌ “独立训练大模型 / 精通 RAG、Agent”（过度；面试会追问到细节）。
+- “Agent在哪里？” → 原生 function calling 由模型选工具/参数 + Analyze/Compose/Critic 多角色 LLM + LangGraph 状态机 + 工具/审批边界；trace 可看真实 planner、review_answer 与 tokens。
+- “是不是只是 langchain prompt？” → 不是，langgraph状态图 + 服务端白名单、Pydantic、引用硬校验、DB幂等执行；可展示代码和 trace。
+- “真的数据库吗？” → 是，PostgreSQL wire + 真实 pgvector扩展/vector列/DB-side operator，44测试有 PG 集成；SQLite只是隔离单测fallback。
+- “企业级？” → 有运营驾驶舱/RBAC/审计/Prometheus/幂等/测试/真实评测；但**不是已上线生产系统**：未公网部署、未Docker实跑、未SSO/密钥管理/真实业务接入、未人工标注评测。这是准生产架构作品，不能吹生产上线。

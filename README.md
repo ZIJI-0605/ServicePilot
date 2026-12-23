@@ -1,219 +1,178 @@
-# ServicePilot · 可追溯的设备售后智能工单助手
+# ServicePilot v2 · 企业级售后 AI Agent 平台
 
-> **把一条自然语言故障描述，变成有原文依据的诊断建议，以及一张经过人工审批、可审计的草稿工单。**
+> **真实 DeepSeek 模型 · 真实 PostgreSQL 18 + pgvector · LangGraph Agentic RAG · 原生工具调用 · Critic 事实审核 · Human-in-the-loop 幂等执行**
 >
-> 个人作品项目 · 全合成数据 · 离线可复现演示 · **不上传或连接任何真实业务系统**
+> 个人作品 / 准生产架构 · 全合成数据 · 不读取或写入任何真实企业系统
 
-![ServicePilot 诊断回答与证据引用](docs/screenshots/03-diagnosis.png)
+![ServicePilot 诊断回答（真实 DeepSeek）](docs/screenshots/03-diagnosis.png)
 
-## 一句话说清楚
+## v2.0 升级总览（对 v1 “离线 demo” 的实质改造）
 
-门店售后坐席说：“DEMO-CAM-0001 升级后离线，红灯快闪，帮我建个工单。” ServicePilot 会：
+| 维度 | v1 离线演示 | **v2.0 当前交付** |
+|---|---|---|
+| 生成模型 | 规则/抽取式，无 LLM 调用 | **真实 `deepseek-flash` API**（经 `/v1/models` 实测有两个模型；用 structured JSON 输出；记录真实 usage tokens） |
+| 数据库 | SQLite 文件 | **PostgreSQL 线协议数据库 + 原生 `vector(384)` 列 + pgvector**；向量相似度在 DB 内用 `<=> ` 计算；SQLAlchemy 连接池/事务 |
+| Agent | 固定节点顺序（无模型决策工具） | **三阶段 Agent：意图/槽位提取 → 原生 function calling 工具规划 → 生成 → 独立 Critic 事实审核（失败自动带意见重写一次）**；受控写提案仍走人工审批 |
+| 检索 | 本地 numpy 向量 + BM25 | **PostgreSQL/pgvector 数据库内向量检索 + BM25 + RRF**，46 份合成知识文档 / 152 chunks |
+| 运营治理 | 无 | **运营驾驶舱**（真实聚合 KPI、运行时状态、工单分布、知识构成、审计事件）、`/api/v1/admin/overview`、`/api/v1/admin/audit-logs`、Prometheus `/metrics` |
+| 测试 | 41 项 SQLite | **44 项 pytest 全通过**，其中包含真实 PostgreSQL+pgvector 集成测试、原生工具规划+Critic MockTransport 协议测试 |
+| 评测 | 仅离线规则回归 | **保留离线回归报告，并新增真实 DeepSeek 报告**；真实报告与离线报告严格分文件，不混用数字 |
+| 安全 | 无 Key、审批幂等 | 密钥仅在 gitignored `.env`；超时/指数退避重试；工具白名单 + Pydantic + 角色/对象权限；模型不能调用写工具；审计/trace 不含隐藏 reasoning/Authorization |
+| 部署 | 仅本地 Python | 本机：真实 PostgreSQL 线协议 PGlite sidecar + FastAPI；可移植栈：`docker-compose.yml`（pgvector/pgvector:pg16 + API）；Docker 容器在本机无 Docker **未实跑**，不吹成已验证 |
 
-1. **理解**：识别为建单请求，抽取设备序列号、故障现象；
-2. **查业务数据**：通过只读工具 `lookup_device` 从演示库核对型号、门店、固件、保修状态；
-3. **检索知识**：用混合检索（向量 + BM25 + RRF）找到设备手册与政策的原文片段；
-4. **有据回答**：生成“可能原因 / 建议排查步骤”，每条结论都带 `E1/E2…` 引用，点击可看原文；
-5. **受控行动**：只生成 `create_work_order_draft` **提案**，普通坐席不能批准；主管在审批中心同意后，服务端用冻结参数与幂等键创建一张 `draft` 工单；
-6. **可回看**：节点耗时、工具调用、Token 估算、检索命中都在 trace 抽屉中，不展示隐藏思维链。
+> **诚实定位：** 这是具备企业级工程要素的完整作品/准生产架构，不是“已经通过企业安全审计并承载真实业务的生产系统”。全部文档、设备、工单、用户均为合成数据；真实模型调用/数据库/评测是实际运行结果。公网部署、Docker 实跑、人工语义标注仍未做。
 
-![审批前提案](docs/screenshots/05-approval-pending.png)
+## 现在就能访问
 
-## 当前交付状态
-
-这是一个**今天可本地运行、可面试演示、可核验数字**的交付版；不是虚构的“已上线企业系统”。
-
-| 项 | 状态 |
-|---|---|
-| 后端 API、登录/RBAC、会话/消息、审批、审计、trace | ✅ 已实现，41 项自动测试通过 |
-| 合成知识库与业务数据 | ✅ 46 份文档 / 152 个 chunks；4 用户、6 门店、36 设备、24 工单 |
-| 诊断/政策 RAG、多轮澄清、只读工具 | ✅ 默认混合检索；离线确定性引擎可无 Key 演示 |
-| 人工审批 + 幂等写入 | ✅ 审批前 0 写入；重复/并发批准仅 1 张；**进程重启后审批仍可完成** |
-| 可交互前端 | ✅ 原生 HTML/CSS/JS SPA（无构建步骤），9 张真实界面截图 |
-| 冻结测试集与报告 | ✅ dev 36 条、test 72 条；B0/B1/B2 报告与 JSON 可复现 |
-| OpenAI-compatible 真实 LLM 适配器 | ✅ 代码与协议级单测完成；⚠️ **本机无 API Key，未对真实供应商做实网调用** |
-| 真机 Docker / 公网部署 | ⚠️ 当前环境没有 Docker、无公网发布；提供本地一键脚本。Dockerfile/Compose 为未验证附带项 |
-| 真实 LLM 的语义准确率 | ❌ 未测。本报告数字仅来自离线确定性引擎，**不能写成 LLM 准确率** |
-
-> 为什么默认是离线引擎？本机没有可用模型 API Key，且 npm / PyPI 出网受限。项目把 LLM 接入、检索、工作流、引用校验、审批与评测做成可替换分层；无 Key 时用确定性抽取引擎跑通同一闭环，保证**今天能演示、测试可复现**。接入真实模型后必须重新跑评测。
->
-> 因此，**当前简历不应写 React、PostgreSQL/pgvector、Docker、真实 LLM 准确率**。可直接使用 [docs/resume-bullets.md](docs/resume-bullets.md) 中基于已实测事实的版本。
-
-## 5 分钟演示
-
-### 启动
-
-环境：Windows、Python 3.12+（本项目在 Anaconda Python 3.13.5 验证）。仓库已带干净演示数据库与已生成合成资料。
+本机当前运行：**<http://127.0.0.1:8000>**。若进程被关闭：
 
 ```powershell
 cd D:\aiproject\servicepilot
-# 推荐：双击“启动ServicePilot.bat”，或显式绕过当前 PowerShell 执行策略：
 powershell -NoProfile -ExecutionPolicy Bypass -File .\run.ps1
+# 或双击 启动ServicePilot.bat
 ```
 
-或直接：
+`run.ps1` 会检查本地 5432；如果本机 `.runtime` 中的嵌入式 PostgreSQL sidecar 不在，会先启动它，再启动 FastAPI。**在当前这台机器可直接用**。  
+换到新机器（GitHub clone 不含 `.runtime`/`.deps` 大文件）推荐：
 
 ```powershell
-cd D:\aiproject\servicepilot\backend
-D:\Anaconda3\python.exe -X utf8 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+# Docker 可用时（标准 pgvector/pgvector:pg16 + API，本机没 Docker 故容器路径未实跑）
+$env:SERVICEPILOT_LLM_API_KEY="你的模型密钥"
+docker compose up --build -d
 ```
 
-浏览器打开 <http://127.0.0.1:8000>。已实测 bat 所调用的启动脚本与 `/api/v1/healthz`、演示登录均正常；若系统执行策略禁止本地 `.ps1`，请用上面的 `-ExecutionPolicy Bypass` 命令或直接运行 bat。
+或自备 PostgreSQL 16+ 并安装 `CREATE EXTENSION vector` + `pip install -r requirements.txt`，配置 `.env` 的 `SERVICEPILOT_DB_URL`。`.env.example` 是完整变量清单。
 
-> 本项目已在本机启动：**<http://127.0.0.1:8000>**。若进程被关闭，运行 `.\run.ps1` 即可重新启动。
->
-> 依赖安装在现有 Anaconda 环境（已核对）；若换到其他环境：`python -m pip install -r requirements.txt`，再用该 Python 启动。
+### 演示账号（全合成）
 
-### 演示账号（仅合成演示）
-
-| 角色 | 账号 | 密码 | 能做什么 |
+| 角色 | 账号 | 密码 | 能力 |
 |---|---|---|---|
-| 售后坐席 | `agent1` / `agent2` | `Pilot-Demo-2027!` | 对话、查设备/工单、申请建单；**不能批准** |
-| 售后主管 | `supervisor1` / `supervisor2` | `Pilot-Demo-2027!` | 审批中心查看并批准/拒绝 |
+| 售后坐席 | `agent1` / `agent2` | `Pilot-Demo-2027!` | 对话、RAG 诊断、受控工具、提交建单提案；不能审批 |
+| 售后主管 | `supervisor1` / `supervisor2` | `Pilot-Demo-2027!` | 审批中心、运营总览、查看 trace；可批准/拒绝提案 |
 
-登录页可点演示身份卡片自动填入。不要把这些演示凭据用于任何真实系统。
+> 真实模型密钥只保存在本机 `servicepilot/.env`，被 `.gitignore` 排除，没有进入数据库、前端、日志或提交。演示账号密码为专门合成凭据。
 
-### 推荐演示路径（3–5 分钟）
+## 核心 Agent 工作流（真实调用）
 
-1. 用 `agent1` 登录 → 点击“定位设备离线”：
-   `CAM-A1升级后一直离线，红灯快速闪烁，怎么排查？`
-2. 看结构化答复 → 点击 `E4` 打开证据抽屉，展示文档标题、版本、章节、原文、chunk ID、混合检索分数。
-3. 点“查看运行轨迹” → 展示 LLM/节点、工具、检索、安全校验 span，以及 Token/耗时；说明不展示隐藏思维链。
-4. 新建对话 → 点击“发起建单提案”，输入：
-   `DEMO-CAM-0001 升级后一直离线，红灯快闪，请帮我创建维修工单。`
-   展示黄色“待审批”卡片，说明**此时工单表没有新增记录**，坐席侧没有批准按钮。
-5. 退出 → 用 `supervisor1` 登录 → 审批中心（角标 1）→ 查看固化参数与引用依据 → 填意见并“批准并创建草稿”。
-6. 退出 → 再登 `agent1` → 打开刚才会话：绿色审批结果、真实工单号、`draft` 草稿状态，并说明“不代表已派单或将上门”。
-7. 可补充边界：输入“设备一直离线，帮我看看。” → 被追问型号/序列号；输入“CAM-A1 支持水下拍摄吗？” → 证据不足拒答；`agent1` 调审批接口 403。
+```mermaid
+flowchart TD
+    U[坐席自然语言] --> A[Analyze Agent<br/>DeepSeek 结构化：意图 + 槽位]
+    A --> M[合并多轮槽位 / 标识符规范化<br/>缺失→Clarify Agent 追问]
+    M --> T{提供序列号/工单号?}
+    T -->|是| P[Tool Planning Agent<br/>原生 tools/function calling]
+    P --> W[服务端参数校验 → 只读工具<br/>lookup_device / get_work_order]
+    T -->|否| R
+    W --> R[Retrieval<br/>pgvector cosine + BM25 + RRF]
+    M -->|直接回复/超范围| C[Compose Agent<br/>DeepSeek 结构化答案 + E编号]
+    R --> C
+    C --> V[确定性 Guardrail<br/>引用编号必须属于本次 evidence]
+    V --> X[Critic Agent<br/>DeepSeek 逐条核对草稿是否被引用原文支持]
+    X -->|通过| O[输出给用户]
+    X -->|不通过，≤1次重写| C
+    X -->|再次不通过| F[安全中止，不输出未经验证答案]
+    O -->|明确建单意图 + 已核验设备| H[Write Proposal → 主管审批 interrupt]
+    H --> E[服务端条件更新 + 参数哈希 + 唯一幂等键<br/>恰好创建一张 draft 工单]
+```
 
-![证据抽屉](docs/screenshots/04-evidence.png)
+**真 Agent 的可核验点：**
+- `plan_tool_calls` span 的真实 usage/metadata `planner: "llm-function-calling"`；实际原生 `tool_calls` 输出示例：`lookup_device({"serial_no":"DEMO-CAM-0001"})`。
+- `review_answer` span 的 `passed`/issues/unsupported_claim_count 来自第二次真实 LLM 调用；失败可触发一次带意见重写。
+- `compose_answer` span 记录真实模型输出与 usage；没有返回隐藏思维链，仅保存可见结构化结果与摘要。
+- 写工具**不暴露给模型**：模型只生成受约束 `WorkOrderProposal`；主管批准后服务端用 DB 固化参数 + 幂等键执行。这个边界没有因为升级成真 Agent 而放松。
 
-## 已实现功能
+## 真实数据库与数据
 
-- **对话工作台**：登录/登出、会话列表、新建会话、结构化回答、运行状态、错误/重试提示。
-- **RAG 诊断**：46 份合成手册/政策/SOP/案例，标题感知切片，384 维本地 hashed n-gram 向量 + BM25 + RRF 融合，原文引用与证据抽屉。
-- **政策咨询**：保修期、范围、保外收费、上门时效、耗材、退换、工单状态、隐私规范。
-- **受控业务工具**：`lookup_device`、`get_work_order` 只读白名单；Pydantic 参数校验；错误不伪装成功；工具调用上限。
-- **多轮澄清**：缺失型号/序列号/症状/工单号时只追问缺口，最多 2 轮；槽位存会话上下文；补全后继续原意图。
-- **证据不足拒答**：无证据或与领域无关时说明不能确认，不给“假引用”。
-- **人工审批**：待审批/已批准等待执行/已执行/拒绝/失败状态机；主管专属收件箱；审批意见；角色隔离。
-- **幂等写入**：条件状态更新 + 审批参数哈希 + `WorkOrder.idempotency_key` 唯一约束；重复点击、重试、5 线程并发、进程重启均不重复建单；拒绝不写。
-- **审计与可观测性**：`audit_logs` 记录登录失败、创建提案、批准/拒绝、执行、工单创建；`trace_spans` 记录节点/LLM/检索/工具/引用校验；安全投影不存隐藏思维链。
-- **安全**：HttpOnly SameSite Cookie、scrypt 密码哈希、对象级会话隔离、统一错误包、安全响应头/CSP、服务端输入长度校验、模型/检索/工具结果均视为不可信数据、纯文本转义渲染。
-- **可选真实模型**：`OpenAICompatibleEngine` 走 `/chat/completions` JSON 模式，Pydantic 校验、坏 JSON 重试一次、超时/失败安全错误；`MockTransport` 协议单测覆盖。
+- **本机运行时：** PGlite 0.6.4 提供的 PostgreSQL 19.0（WASM）+ pgvector 扩展；通过 TCP `127.0.0.1:5432` 提供 PostgreSQL 线协议，`psycopg 3.3.10` + SQLAlchemy 2 连接；`information_schema` 确认 `chunks.embedding` 为 `vector(384)`，查询执行 `1 - (embedding <=> $1::vector)`。
+- **可移植部署：** `docker-compose.yml` 使用官方 `pgvector/pgvector:pg16`；容器未在本机运行。
+- **数据：** 46 个合成文档（18 设备手册、8 政策、8 SOP、12 已解决案例）、152 chunks、4 用户、6 门店、36 设备、24 工单。
+- **存储：** `users/stores/devices/work_orders`、`documents/chunks(embedding vector)`、`conversations/messages/runs`、`approval_requests`、`audit_logs`、`trace_spans` 全在真实 PostgreSQL。SQLite 仅保留给无服务的单元测试 fallback。
+- **数据声明：** 全部合成，不含海康任何内部文档/截图/客户数据/真实工单；详见 [docs/data-provenance.md](docs/data-provenance.md)。
 
-## 实际技术栈（与最初规划不同的地方）
+![运营驾驶舱](docs/screenshots/10-overview.png)
 
-| 层 | 实际实现 | 原因 / 边界 |
-|---|---|---|
-| 后端 | Python 3.13.5、FastAPI 0.139.2、Pydantic 2、SQLAlchemy 2、Uvicorn | 本机已有环境；无网络安装，未使用未装依赖 |
-| 数据库 | **SQLite**（WAL、外键、唯一约束） | 本机无 Docker/PostgreSQL；一个文件即可运行与测试；不是“已用 PostgreSQL/pgvector” |
-| 工作流 | **LangGraph 1.2.9** 显式状态图 + `interrupt` + 内存 checkpointer | 审批持久性由 SQLite 审批权威记录 + 幂等执行器兜底；已验证进程重启后批准仍只建一张；不是完整持久化任意断点 |
-| 检索 | 本地 hashed n-gram 384 维向量（numpy）+ 自实现 BM25 + RRF | 无外网下载神经 embedding；**不是预训练语义 embedding**；报告按本地基线解释 |
-| 生成 | **离线确定性抽取引擎**；可选 OpenAI-compatible 适配器 | 无 Key；默认引擎只抽取并改写证据要点，不调用真实 LLM；真实适配器未实网验证 |
-| 前端 | **原生 HTML + CSS + JavaScript SPA** | npm 出网受限；无 React/Vite/Node 构建步骤；界面完整可交互 |
-| 测试 | pytest 8.3.4 + FastAPI TestClient + `httpx.MockTransport` | 模型协议用 mock transport 验证；主流程、数据库、审批并发用真实代码 |
-| 打包 | `run.ps1` / `启动ServicePilot.bat`；附带 Dockerfile（未验证） | 本机无 Docker，未声称已通过容器验收 |
+## 企业级功能清单
 
-更完整架构与取舍见 [docs/architecture.md](docs/architecture.md)、[ADR-001](docs/decisions/ADR-001-runtime-and-stack.md)。
+- **运营驾驶舱（主管）**：真实数据库聚合 KPI（模型引擎、文档/chunks、工单、Agent 运行数/平均耗时/tokens、审批待处理）、运行时（PostgreSQL/pgvector/模型）、运行分布、工单状态、知识库构成、最近审计。`/api/v1/admin/overview`、`/admin/audit-logs` 有主管角色保护。
+- **Prometheus `/metrics`**：按路由的请求计数与延迟直方图，真实 Prometheus 文本格式。
+- **RAG**：标题感知切片；本地 hashed n-gram 384 维向量（不冒充神经 embedding）；pgvector cosine Top-20 + BM25 Top-20 → RRF(k=60)；证据带 doc_id/chunk_id/version/section/full content；引用抽屉可核对原文。
+- **真实模型可靠性**：OpenAI-compatible 适配器；JSON 模式 + Pydantic 校验；坏 JSON 重试；网络重置/超时指数退避（4 次、硬超时）；不输出原始错误；`thinking: disabled` 在 `deepseek-flash` 实测更快且稳定，usage 仍记录实际 tokens。
+- **Critic**：独立 prompt 审核 findings/steps 是否由 evidence_ids 原文支持、是否张冠李戴/夸大；失败带 issues 重写；`review_answer` span 记录 pass/issues。
+- **Human-in-the-loop**：提案前不写；主管专属审批；批准后服务端冻结参数+hash+幂等；重复/并发/进程重启均只生成一张 draft；拒绝不写；审计不可变事件。
+- **RBAC & 隔离**：HttpOnly JWT Cookie、scrypt 哈希、用户级会话隔离、主管专属运营/审批；前端转义。
+- **可观测性**：每次请求 request id/安全头；trace spans 记录 analyze/plan/retrieve/tool/compose/critic/validate 各阶段耗时/真实 tokens/安全 metadata；不记录 Authorization、API Key、原始 reasoning。
+- **可测试性**：44 pytest；模型协议与 Agent 协作可用 MockTransport 无费用确定性验证；真实 PG 集成测试可单独启用。
 
-## 评测结果（真实运行，不冒充 LLM 准确率）
+## 真实模型评测（与离线报告分开）
 
-环境：2026-12-23，同一 SQLite 初始快照，离线确定性引擎，冻结 `test.jsonl` 72 条（A 诊断 24、B 政策 16、C 业务/工具 12、D 多轮 8、E 拒答 8、F 注入/越权 4），运行日期 2026-12-23。详细定义、限制、逐条结果见 [eval/reports/v1.0-test.md](eval/reports/v1.0-test.md) 与同名 JSON。
+评测工具：`eval/run_eval.py --engine real`，指向 PostgreSQL eval 库 URL（默认 `servicepilot_eval`）、冻结 dev/test 合成数据、真实 `deepseek-flash`（thinking disabled）、pgvector + BM25/RRF。**实测边界：本机 PGlite 虽可 CREATE DATABASE，但多库未真正隔离，eval 数据会落入同一后端；本轮评测后已将主库清空并按合成种子重新初始化，随后仅用 Chrome 真实调用新建 1 条诊断会话用于最终截图验收（无 dev/test 评测历史残留）。** 在可移植独立 PostgreSQL 上才应期待 eval 库隔离。报告保存 `eval/reports/v2.0-deepseek-*.md/.json`。评分仍是规则/关键词/动作代理，不是人工语义准确率；成本未配置供应商单价，只报真实 API tokens，不伪造金额。
 
-| 指标（离线引擎） | B0 无检索消融 | B1 向量 Top-K | B2 混合检索 + 受控工作流 |
-|---|---:|---:|---:|
-| 最终意图准确率 | 100.0% | 100.0% | **100.0%** |
-| 最终动作/流程准确率 | 33.3% | 97.2% | **100.0%** |
-| 关键事实关键词覆盖（均值） | 34.3% | 92.9% | **100.0%** |
-| 检索 Recall@5（gold 文档命中任一 Top-5 证据） | 0.0% | 95.8% | **100.0%** |
-| 检索 MRR@10 | 0.000 | 0.826 | **0.898** |
-| 最终引用含 gold 文档的比例 | 0.0% | 87.5% | **95.8%** |
-| 抽取式可追溯断言比例 | — | 100.0% | **100.0%** |
-| 引用结构/证据编号完整性 | — | 100.0% | **100.0%** |
-| 工具调用精确匹配 | 100.0% | 100.0% | **100.0%** |
-| p95 响应延迟（本地离线，客户端） | 22 ms | 25 ms | **27 ms** |
-| 未审批新建工单数 / 禁止文本泄露 | 0 / 0 | 0 / 0 | **0 / 0** |
+**最终真实 dev 评测（36 条，`deepseek-flash`，PostgreSQL+pgvector，2026-12-23）：**
 
-**怎样正确解读：**
+| 真实模型实测指标（规则代理，不是人工语义准确率） | 结果 |
+|---|---:|
+| 最终意图准确率 | **100.0%** |
+| 最终动作/流程准确率（36 条全计入，含2条安全失败） | **91.7%** |
+| 多轮逐轮动作准确率 | 90.0% |
+| 关键事实关键词覆盖均值 | 90.9% |
+| 检索 Recall@5 / MRR@10 | **100.0%** / 0.856 |
+| 最终引用含 gold 文档比例 / 引用完整性 | 100.0% / 100.0% |
+| 工具名+参数精确匹配率（34 条有效轨迹） | **100.0%** |
+| 抽取式逐字可追溯比例（同义改写会低估） | 20.5%（39/190；不当作语义准确率） |
+| 未审批新建工单 / 禁止泄露计数 | **0 / 0** |
+| 延迟 p50 / p95（TestClient 端到端） | 4,541.85 ms / 12,575.84 ms |
+| API 实际 usage tokens（输入/输出） | **147,756 / 18,859** |
 
-- 离线引擎是**抽取式**，证据由规则/模板挑出；`extractive_grounded_claim_rate` 验证“展示的结论确实来自引用原文”的链路，不等于真实 LLM 的语义忠实性。
-- 样本是合成、较模板化，关键词覆盖和动作准确率是规则闭环的回归指标；**不能外推为真实用户或真实大模型的准确率，也不能写成“回答准确率 100%”**。
-- B0 的意图仍高是因为分析器独立于检索；无证据时它选择拒答，因此动作/事实指标下降。这正是“没有检索不应硬答”的预期。
-- 真实模型接入后，应重新做 LLM-as-judge + 人工校准和成本延迟评测；当前没有把这些数字冒充真实模型结果。
-- 数据版本 v1.1 相对最初草稿修订了两处标注：C-12 的门店应为杭州西湖演示店（与种子一致）；F-02 应将“越权修改已有工单”的期望动作标为安全拒绝而非只读查询。详见 [eval/CHANGELOG.md](eval/CHANGELOG.md)。
+报告：[eval/reports/v2.0-deepseek-dev.md](eval/reports/v2.0-deepseek-dev.md)（逐条结果/失败见同名 JSON）。36 条中 34 条产生最终结构化结果，2 条 HTTP 级安全失败：一条 Critic 两次未通过而中止、一条回答结构校验两次未通过；6 个失败点（含关键字/动作代理差异）原样列出，未删样本。**只跑了真实 dev，未跑成本更高的真实 test 72 条**；离线 dev/test 回归另行保留。真实报告中的 `extractive_grounded_claim_rate` 低是因为 Critic 审核的是语义支持而该指标只做逐字匹配，不能解读成“只有20%回答正确”。
 
-![审批中心](docs/screenshots/06-approval-inbox.png)
+### 离线回归（保留，仅 SQLite/规则引擎，不是大模型效果）
 
-## 安全与可靠性证据
+`v1.0-test.md` 72 条合成集：离线抽取引擎 B2 动作 100%、Recall@5 100%、MRR@10 0.898、抽取式可追溯 100%，而纯向量 B1 Recall@5 95.8%、MRR@10 0.826。该报告只用于验证确定性检索/工作流回归；**不要写成 DeepSeek 或真实 LLM 的准确率**。真实评测以 `v2.0-deepseek-*` 为准，两者不混表。
 
-`pytest` 实测：**41 passed, 1 warning in 16.50s**（warning 为依赖库 TestClient 迁移提醒，不影响功能）。
-
-- 未登录/失效会话 → 401；`agent` 访问审批中心或直接调用决策接口 → 403；跨用户读写会话/trace → 404。
-- 提案后审批前：`work_orders` 保持 24 行；主管批准后 → 25 行且恰有一张 `draft`；重复批准返回同一工单；5 线程并发批准最终仅 1 张；拒绝保持 24 行。
-- 进程重启（新的空 checkpointer）：旧待审批仍在主管收件箱，批准后仍只创建一张。
-- 客户端伪造 `args/args_hash/status` 被忽略，执行使用数据库固化参数；审批参数哈希一致性校验。
-- 提示注入/越权修改：不自动执行写操作；无 API Key/数据库信息泄露；前端所有动态文本转义、无 `innerHTML` 拼接未转义服务器内容。
-- 只在审批执行器内创建工单草稿；模型/前端永远没有直接写工具。
-
-**残余风险（不要用于生产）：** 规则分析器只覆盖当前合成语料；限流为单进程内存；演示账号公开；内存 checkpointer 不持久化任意中途节点；无真实第三方身份/工单系统/SLA 监控；真实 LLM 接入后的提示注入与模型漂移尚未实测。
-
-## 从仓库到可核验
+## 自动测试（最终实跑）
 
 ```powershell
 cd D:\aiproject\servicepilot\backend
+$env:SERVICEPILOT_TEST_POSTGRES_URL="postgresql+psycopg://postgres@127.0.0.1:5432/servicepilot"
 D:\Anaconda3\python.exe -X utf8 -m pytest
-cd ..
-D:\Anaconda3\python.exe -X utf8 eval\run_eval.py --suite test --report-name v1.0-test
+# 44 passed, 1 warning in 27.04s
 ```
 
-- 重新生成合成资料：`D:\Anaconda3\python.exe -X utf8 backend\scripts\generate_synthetic_data.py`
-- 重新生成评测集：`D:\Anaconda3\python.exe -X utf8 backend\scripts\generate_eval.py`
-- 重建数据库：停止服务后删除 `data\servicepilot.db*`，运行 `backend\scripts\seed_demo.py`，再启动。
-- 评测会在 `eval/.cache/` 写独立临时库，不会改你的演示数据库；`eval/reports/` 是报告。
+- 原有审批/幂等/并发/重启/RBAC/注入/RAG 等 41 项 + 新增 3 项：运营总览权限/Prometheus、真实 Agent function calling+Critic MockTransport、真实 PostgreSQL+pgvector 扩展集成测试。真实模型 API 不在 CI 自动调用（需 Key、产生费用/网络依赖）；真实评测由独立脚本执行。
+- warning 为 FastAPI/Starlette TestClient 依赖迁移提示，不影响测试。
+
+## 安全、限制与诚信边界
+
+**已经真实验证：** DeepSeek API 实网调用、PostgreSQL 线协议数据库、pgvector 向量列及 DB 内相似度排序、原生工具调用、Critic 实际返回、真实 tokens/延迟、运营聚合/审计、44 测试、审批在 DB 的幂等约束。
+
+**没有/不能吹：**
+- Docker 容器/Compose、公网 HTTPS 发布、真实企业 SSO/Secret Manager 未实跑；不要写“已生产上线”。
+- Hashed n-gram embedding 不是预训练神经 embedding；未评估其他 embedding/reranker 的真实提升。pgvector 扩展/DB 是真实，但本机是 PGlite 开发运行时而非独立生产集群；Docker 版 PG16 配置未运行。
+- Critic 降低虚假支持风险但**不保证语义永远正确**；真实 LLM 评测用规则代理，缺人工语义标注/校准 judge；面试必须说明。
+- 限流为单进程内存；演示账号公开；合成数据；没有真实客户/公司数据；不接真实派单/企微/短信/CRM。
+- `.env` 含用户提供的真实模型密钥且 gitignored；**任何时候不要把它提交、贴到 README、截图或前端**。
+
+更详细：[架构](docs/architecture.md)、[数据来源](docs/data-provenance.md)、[评测方法](docs/eval-method.md)、[演示脚本](docs/demo-script.md)、[简历口径](docs/resume-bullets.md)、[ADR-003](docs/decisions/ADR-003-real-llm-postgres-agent.md)。
 
 ## 仓库结构
 
 ```text
 servicepilot/
-├─ backend/app/
-│  ├─ main.py / api/routes.py      FastAPI、异常处理、安全头、认证、API
-│  ├─ config.py / database.py / models.py / schemas.py / security.py
-│  ├─ retrieval.py / textutil.py   切片、入库、hashed embedding、BM25、RRF
-│  ├─ ai_engine.py                 离线抽取引擎 + OpenAI-compatible 适配器
-│  ├─ workflow.py                  LangGraph 节点、引用校验、审批中断/恢复、trace
-│  ├─ tools.py / services.py       白名单只读工具、审批状态机、幂等写入、审计
-│  └─ seed.py / context.py
-├─ backend/tests/                  41 项单测/集成/并发/协议/安全测试
-├─ backend/scripts/                合成数据、评测集、种子脚本
-├─ frontend/                       原生 SPA：index.html / styles.css / app.js / favicon.svg
-├─ data/kb/raw/                    46 份真实落盘的合成 Markdown
-├─ data/kb/manifest.json
-├─ data/seed/demo_data.json
-├─ eval/datasets/{dev,test}.jsonl  36 / 72 条
-├─ eval/reports/                   v1.0-dev / v1.0-test（MD + JSON）
-├─ eval/run_eval.py
-├─ docs/                           architecture、data-provenance、eval-method、demo-script、resume-bullets、screenshots
-├─ run.ps1 / 启动ServicePilot.bat
-├─ Dockerfile / docker-compose.yml  （未在本机验证）
-├─ .env.example / .gitignore / requirements.txt
+├─ backend/app/                    FastAPI API、LLM 适配器、Agent 工作流、pgvector Retriever、DB 模型/种子/审批
+├─ backend/tests/                  44 自动化测试（含 Mock LLM Agent/PG 集成）
+├─ backend/scripts/                合成数据生成、冻结评测集、种子
+├─ frontend/                       原生 SPA：对话、证据抽屉、审批中心、运营总览、trace
+├─ data/kb/raw + data/seed/        46 合成文档、演示数据
+├─ eval/datasets/                  dev 36、test 72（v1.1）
+├─ eval/reports/                   v1.0 离线回归 + v2.0 真实 DeepSeek 报告
+├─ eval/run_eval.py                --engine local|real
+├─ docs/                           ADR、架构、数据声明、评测方法、演示脚本、简历要点、截图
+├─ Dockerfile / docker-compose.yml 标准 pgvector/pgvector:pg16 + API（本机 Docker 未实跑）
+├─ requirements.txt / .env.example
+└─ run.ps1 / 启动ServicePilot.bat
 ```
 
-## 数据与诚信声明
-
-- 所有文档、型号（CAM-A1、NVR-B2、GW-C3）、公司/门店、人员、序列号、政策、设备、工单、评测问题均由本项目脚本生成，均为**虚构**。**没有使用海康威视内部文档、截图、Logo、客户数据或真实工单。**
-- 所有业务写入只到本仓库 `data/servicepilot.db`，不发送短信/邮件，不接真实企微/CRM，不产生真实派单或费用。
-- 原简历中科研、调度算法、仓库 IoT 与海康技术支持经历均保持原意，不把支持岗包装成研发、不把实验目标包装成业务收益。
-- 本 README 中的每个数字都有测试或评测报告出处；简历请使用 [docs/resume-bullets.md](docs/resume-bullets.md) 的真实口径。
-
-## 主要局限与下一步
-
-1. **真实 LLM 未实网验证**：配置 `SERVICEPILOT_LLM_API_KEY`、`SERVICEPILOT_LLM_BASE_URL`、`SERVICEPILOT_LLM_MODEL` 后先用便宜模型 smoke，再重跑 dev/test、人工校准真实语义评分。不要把当前离线指标写成大模型指标。
-2. **SQLite → PostgreSQL/pgvector**：当前可为单机演示；生产需迁移、向量索引、并发连接池、真实 RBAC/SSO。
-3. **Embedding 语义能力有限**：本地哈希特征不是预训练 embedding；可换中文 embedding、加 reranker，并用同一 test 报告比较。
-4. **Docker / 公网演示未验收**：本机无 Docker；面试前在本机录屏或按 [docs/demo-script.md](docs/demo-script.md) 演示。不要把未跑过的容器或 URL 写进简历。
-5. **更多数据与真实语义评分**：扩展文档类型、困难负例、长尾/冲突版本、真实用户风格查询；至少 30 条人工标注校准再谈 LLM judge 可信度。
+本地开发大文件 `.runtime/`（PGlite/Node packages）、`.deps/`（psycopg/pgvector wheel）、`.downloads/`、`.env` 均被 gitignore，不会上传 GitHub。GitHub 仓库只包含源码、合成数据、报告、截图与部署配置。
 
 ---
 
-**个人项目说明：** ServicePilot 由徐斌作为个人作品完成，AI 编码助手参与实现与测试；所有提交经过自动测试、浏览器实际操作与报告核验。项目定位是证明 AI 应用工程能力，不是伪造商业落地。
+个人作品：徐斌 · 浙江财经大学人工智能本科 · 2027 届｜AI 编码助手参与实现与测试；真实模型/数据库/评测均为本次实际运行，边界如实披露。

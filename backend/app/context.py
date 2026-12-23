@@ -7,6 +7,7 @@ from typing import Any
 
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy import text
 
 from .ai_engine import build_engine
 from .config import Settings
@@ -41,8 +42,11 @@ class AppContext:
         settings = settings or Settings.from_env()
         engine = make_engine(settings.database_url)
         SessionLocal = make_session_factory(engine)
+        if engine.dialect.name == "postgresql":
+            with engine.begin() as conn:
+                conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         Base.metadata.create_all(engine)
-        retriever = Retriever(dim=settings.embedding_dim)
+        retriever = Retriever(dim=settings.embedding_dim, session_factory=SessionLocal)
         if bootstrap:
             with SessionLocal() as session:
                 seed_demo_data(session, settings.root_dir)

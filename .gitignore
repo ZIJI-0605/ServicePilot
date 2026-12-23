@@ -7,6 +7,12 @@ __pycache__/
 .test-temp-xyz/
 pytest-cache-files-*/
 test-runtime/
+.runtime/
+.deps/
+.downloads/
+.tmp-pip*/
+.pip-temp/
+.pytest-tmp/
 .chrome-profile/
 .ruff_cache/
 .mypy_cache/

@@ -30,6 +30,16 @@ def make_engine(database_url: str) -> Engine:
                     parents=True, exist_ok=True
                 )
         kwargs["pool_pre_ping"] = True
+    elif database_url.startswith("postgresql"):
+        kwargs.update(
+            pool_pre_ping=True,
+            pool_size=3,
+            max_overflow=2,
+            pool_recycle=1800,
+            # Compatible with PGlite's multi-connection multiplexer; Psycopg 3
+            # still uses unnamed statements without losing SQL-injection safety.
+            connect_args={"prepare_threshold": None},
+        )
 
     engine = create_engine(database_url, **kwargs)
 

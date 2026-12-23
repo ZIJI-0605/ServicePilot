@@ -31,6 +31,8 @@ class Settings:
     llm_base_url: str = "https://api.openai.com/v1"
     llm_model: str = ""
     llm_timeout_seconds: float = 45.0
+    llm_max_tokens: int = 2400
+    llm_disable_thinking: bool = False
     embedding_dim: int = 384
     retrieval_mode: str = "hybrid"
     max_tool_calls: int = 4
@@ -40,8 +42,12 @@ class Settings:
     def __post_init__(self) -> None:
         self.root_dir = Path(self.root_dir)
         if not self.database_url:
-            db_path = (self.root_dir / "data" / "servicepilot.db").as_posix()
-            self.database_url = f"sqlite:///{db_path}"
+            # Production/demo default: real PostgreSQL with pgvector. SQLite is
+            # still supported for isolated unit tests via explicit database_url.
+            self.database_url = os.getenv(
+                "SERVICEPILOT_DB_URL",
+                "postgresql+psycopg://postgres@127.0.0.1:5432/servicepilot",
+            )
         if self.llm_api_key is not None:
             self.llm_api_key = self.llm_api_key.strip() or None
         self.llm_model = self.llm_model.strip()
@@ -50,6 +56,10 @@ class Settings:
     @property
     def llm_mode(self) -> str:
         return "remote" if (self.llm_api_key and self.llm_model) else "local"
+
+    @property
+    def is_postgres(self) -> bool:
+        return self.database_url.startswith("postgresql")
 
     @property
     def model_label(self) -> str:
@@ -83,6 +93,8 @@ class Settings:
             "llm_timeout_seconds": float(
                 os.getenv("SERVICEPILOT_LLM_TIMEOUT_SECONDS", "45")
             ),
+            "llm_max_tokens": int(os.getenv("SERVICEPILOT_LLM_MAX_TOKENS", "2400")),
+            "llm_disable_thinking": _bool_env("SERVICEPILOT_LLM_DISABLE_THINKING", False),
             "max_tool_calls": int(os.getenv("SERVICEPILOT_MAX_TOOL_CALLS", "4")),
             "retrieval_mode": os.getenv("SERVICEPILOT_RETRIEVAL_MODE", "hybrid"),
             "max_clarify_rounds": int(

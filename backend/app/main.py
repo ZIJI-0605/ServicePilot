@@ -5,15 +5,17 @@ from __future__ import annotations
 import logging
 import os
 import json
+import time
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from prometheus_client import CollectorRegistry, Counter, Histogram, CONTENT_TYPE_LATEST, generate_latest
 
 from . import __version__
 from .ai_engine import AIEngineError
@@ -29,15 +31,15 @@ from .services import ServiceError
 
 class _JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
-        return json.dumps(
-            {
-                "time": self.formatTime(record, "%Y-%m-%d %H:%M:%S"),
-                "level": record.levelname,
-                "logger": record.name,
-                "message": record.getMessage(),
-            },
-            ensure_ascii=False,
-        )
+        data = {
+            "time": self.formatTime(record, "%Y-%m-%d %H:%M:%S"),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        if record.exc_info:
+            data["exception"] = self.formatException(record.exc_info)
+        return json.dumps(data, ensure_ascii=False)
 
 
 _handler = logging.StreamHandler()
@@ -73,12 +75,25 @@ def create_app(
     app.state.login_limiter = SlidingWindowLimiter()
     app.state.turn_limiter = SlidingWindowLimiter()
     app.state.decision_limiter = SlidingWindowLimiter()
+    metrics_registry = CollectorRegistry()
+    request_metric = Counter(
+        "servicepilot_http_requests_total",
+        "HTTP requests processed",
+        ["method", "route", "status"],
+        registry=metrics_registry,
+    )
+    latency_metric = Histogram(
+        "servicepilot_http_request_duration_seconds",
+        "HTTP request latency",
+        ["method", "route"],
+        registry=metrics_registry,
+    )
 
     @app.middleware("http")
     async def request_context(request: Request, call_next: Any):
         request_id = f"req_{uuid4().hex[:12]}"
         request.state.request_id = request_id
-        started = __import__("time").perf_counter()
+        started = time.perf_counter()
         try:
             response = await call_next(request)
         except Exception:
@@ -103,6 +118,10 @@ def create_app(
             "script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"
         )
         response.headers["Server-Timing"] = f"app;dur={round((__import__('time').perf_counter()-started)*1000,2)}"
+        route = request.scope.get("route")
+        route_label = getattr(route, "path", "unmatched")
+        request_metric.labels(request.method, route_label, str(response.status_code)).inc()
+        latency_metric.labels(request.method, route_label).observe(time.perf_counter() - started)
         return response
 
     @app.exception_handler(ServiceError)
@@ -165,6 +184,10 @@ def create_app(
         )
 
     app.include_router(router)
+
+    @app.get("/metrics", include_in_schema=False)
+    def metrics() -> Response:
+        return Response(generate_latest(metrics_registry), media_type=CONTENT_TYPE_LATEST)
 
     frontend_dir: Path = settings.frontend_dir
     if frontend_dir.exists():

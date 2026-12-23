@@ -18,8 +18,27 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.types import TypeDecorator
+
+from pgvector.sqlalchemy import Vector
 
 from .database import Base
+
+
+class EmbeddingVector(TypeDecorator):
+    """Native pgvector on PostgreSQL; JSON fallback for isolated SQLite tests."""
+
+    impl = JSON
+    cache_ok = True
+
+    def __init__(self, dim: int = 384):
+        super().__init__()
+        self.dim = dim
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == "postgresql":
+            return dialect.type_descriptor(Vector(self.dim))
+        return dialect.type_descriptor(JSON())
 
 
 def utcnow() -> datetime:
@@ -104,7 +123,7 @@ class Chunk(Base):
     section_path: Mapped[str] = mapped_column(String(300))
     content: Mapped[str] = mapped_column(Text)
     token_count: Mapped[int] = mapped_column(Integer, default=0)
-    embedding: Mapped[list] = mapped_column(JSON)
+    embedding: Mapped[list] = mapped_column(EmbeddingVector(384))
     content_hash: Mapped[str] = mapped_column(String(64))
     embedding_model: Mapped[str] = mapped_column(String(80))
     __table_args__ = (UniqueConstraint("doc_id", "chunk_index", "content_hash", name="uq_chunk_version"),)

@@ -106,6 +106,14 @@ class ToolCallSpec(BaseModel):
     arguments: dict[str, str] = Field(default_factory=dict)
 
 
+class ReviewResult(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    passed: bool
+    issues: list[str] = Field(default_factory=list)
+    unsupported_claim_count: int = 0
+
+
 INTENT_LABELS: dict[str, str] = {
     "diagnose": "故障诊断",
     "policy_query": "政策咨询",

@@ -13,11 +13,15 @@ from app.config import Settings
 from app.database import Base, make_engine, make_session_factory
 from app.retrieval import Retriever, ingest_knowledge_base
 from app.seed import seed_demo_data
+from sqlalchemy import text
 
 
 def main() -> None:
     settings = Settings.from_env()
     engine = make_engine(settings.database_url)
+    if engine.dialect.name == "postgresql":
+        with engine.begin() as conn:
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(engine)
     SessionLocal = make_session_factory(engine)
     with SessionLocal() as session:
@@ -26,7 +30,7 @@ def main() -> None:
             session, settings.root_dir, embedding_dim=settings.embedding_dim
         )
     with SessionLocal() as session:
-        chunks = Retriever(dim=settings.embedding_dim).rebuild(session)
+        chunks = Retriever(dim=settings.embedding_dim, session_factory=SessionLocal).rebuild(session)
     print("Database:", settings.database_url)
     print("Seed counts:", counts)
     print("Knowledge ingestion:", ingest)

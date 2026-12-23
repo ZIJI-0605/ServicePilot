@@ -1,70 +1,87 @@
-# ServicePilot 架构说明
+# ServicePilot v2 架构说明
 
-## 1. 组件与数据流
+## 1. 运行拓扑
 
 ```mermaid
 flowchart LR
-    U[原生 JS SPA<br/>对话 · 证据抽屉 · 审批 · trace] -->|HTTPS同源 / JSON| API[FastAPI<br/>Cookie会话 · RBAC · 会话 · 审批 · trace]
-    API --> WF[LangGraph 工作流<br/>analyze → merge → clarify/direct/tool→retrieve→compose→validate]
-    WF --> RET[Retriever<br/>hashed n-gram 384d + BM25 + RRF]
-    WF --> AI[AI Engine<br/>默认本地抽取 / 可选 OpenAI-compatible]
-    WF --> TOOLS[只读工具白名单<br/>lookup_device · get_work_order]
-    API --> DB[(SQLite WAL<br/>users/conversations/messages/runs<br/>documents/chunks/approvals/audit/trace)]
-    RET --> DB
-    TOOLS --> DB
-    WF --> DB
+    U[原生 JS SPA<br/>坐席工作台 / 审批中心 / 运营总览 / Trace] -->|HTTPS同源 JSON| API[FastAPI<br/>Cookie JWT · RBAC · 限流 · 安全头 · metrics]
+    API --> WF[LangGraph 受控 Agent 工作流]
+    WF --> LLM[OpenAICompatibleEngine<br/>DeepSeek deepseek-flash]
+    LLM --> A1[Analyze Agent<br/>意图+槽位 JSON]
+    LLM --> A2[Tool Planning Agent<br/>原生 tools/function calling]
+    LLM --> A3[Compose Agent<br/>Evidence-grounded JSON]
+    LLM --> A4[Critic Agent<br/>Grounding review JSON]
+    WF --> RET[Retriever<br/>pgvector cosine + BM25 + RRF]
+    WF --> TOOLS[只读 ToolService<br/>lookup_device/get_work_order]
+    RET --> PG[(PostgreSQL 19 线协议<br/>PGlite 本地 / PG16容器可移植)]
+    TOOLS --> PG
+    API --> PG
+    API --> PROM[Prometheus /metrics]
+    WF --> TRACE[trace_spans / audit_logs]
+    TRACE --> PG
 ```
 
-**请求路径（读）：** Cookie 会话认证 → 归属校验 → 会话最近消息/结构化槽位 → LangGraph `analyze_request` → `merge_slots` → 缺失则 `clarify`；直接意图走 `direct_response`；否则 `call_read_tools`（确定性工具计划，基于槽位）→ `retrieve_evidence` → `compose_answer` → `validate_answer` → `persist_normal`。
+本机交付实际运行：PGlite 0.6.4（PostgreSQL 19.0 WASM + pgvector extension）在 127.0.0.1:5432 提供 PostgreSQL 线协议 → psycopg 3.3.10 → SQLAlchemy 2 → FastAPI。独立生产部署配置为 `pgvector/pgvector:pg16` Docker Compose。
 
-**写路径（HITL）：** `validate_answer` 仅在 `create_work_order` 且 lookup 已核验时允许保留结构化提案 → `propose_approval` 创建 `approval_requests(pending)` 并保存提案消息，`run.status=awaiting_approval` → `wait_for_approval` 调 `interrupt()`，API 返回待审批响应，**此时工单表无新增** → 只有 supervisor 的决策 API 执行条件状态迁移 → 恢复图/重启兜底调用 `ApprovalService.execute_if_approved`；服务端用数据库固化参数与哈希，创建唯一幂等键的 `draft` 工单；写入 `approval_outcome` 消息、更新 run、审计、返回。
+## 2. 真实 LLM 与容错
 
-## 2. 模块职责
+- 模型：`deepseek-flash`（API `/models` 实测存在）；OpenAI-compatible `/chat/completions`。
+- 环境变量：`SERVICEPILOT_LLM_API_KEY`、`..._BASE_URL`、`..._MODEL`、`..._MAX_TOKENS`、`..._TIMEOUT_SECONDS`、`..._DISABLE_THINKING=true`。密钥仅在本地 gitignored `.env`。
+- 每次请求使用短连接（`Connection: close`，`trust_env=False`，硬超时 25s），避免不稳定网络 keepalive 卡住；网络/TLS/超时指数退避最多4次；429/5xx 重试。
+- 结构化任务：`temperature=0`、JSON object、Pydantic 模型；坏 JSON 再试一次；失败映射 `MODEL_INVALID_OUTPUT/MODEL_TIMEOUT/MODEL_UNAVAILABLE`，用户仅看到安全消息。
+- `thinking: disabled` 时 DeepSeek 真实 usage 显示 reasoning_tokens=0，返回更快；usage 的 prompt/completion tokens 写进 `TraceSpan` / Run，不估算、不编造成本金额。
+- 不保存 `reasoning_content`、Authorization、Key；只保存结构化可见输出。
 
-| 模块 | 职责 | 关键边界 |
-|---|---|---|
-| `app/main.py` | app 工厂、静态资源、异常映射、Request-ID、安全头 | 不在响应中回传堆栈/密钥；未捕获错误统一 500 |
-| `app/api/routes.py` | 登录、会话、turn、审批收件箱/决策、trace、health | 对象归属校验；审批仅主管；模型调用或业务错误仅安全消息 |
-| `app/config.py` | 环境变量配置 | 默认无 Key 为本地模式；演示密码仅合成账号 |
-| `app/database.py` `models.py` | SQLAlchemy 数据表、SQLite WAL/外键 | 业务表、审批表、审计、trace 分离；`idempotency_key UNIQUE` |
-| `app/security.py` | scrypt 哈希、JWT HttpOnly Cookie | 不含真实密钥；生产需换 session secret 与 secure cookie |
-| `app/retrieval.py` `textutil.py` | 标题感知切片、入库幂等、混合检索 | 仅 active 文档；模型元数据过滤；不改外部数据 |
-| `app/ai_engine.py` | 本地确定性引擎；可选 OpenAI-compatible 适配器 | Pydantic 输出校验；外部输出视为不可信；无 Key 本地模式 |
-| `app/workflow.py` | LangGraph 状态图、trace、引用校验、审批恢复 | 写操作仅通过审批服务；不返回隐藏思维链 |
-| `app/tools.py` | 只读业务工具 + 参数校验 | 固定白名单，禁止通用 SQL/HTTP |
-| `app/services.py` | 审批状态机、幂等写、审计、序列化 | 写入只在此处；执行以数据库为准 |
-| `app/context.py` `seed.py` | 依赖装配、初始化、合成种子 | 新库自动 seed + ingest；幂等可重跑 |
-| `frontend/*` | 登录、对话、引用、审批中心、trace、错误/加载态 | 所有动态文本转义；不渲染未清洗 HTML |
+## 3. Agent 工作流
 
-## 3. LangGraph 状态与恢复
+LangGraph `StateGraph` 节点：
 
-- 编译图带 `InMemorySaver`，`thread_id=run_id`；节点返回局部状态更新。
-- 等待节点无可重复副作用；中断前已完成并提交待审批记录与首条回复。
-- 恢复需决策已经由 API 事务提交；图节点重新读取数据库权威审批，不依赖 resume 载荷中的权限或参数。
-- **重启容错：** 新进程/新 app 的内存 checkpointer 为空，但审批表/工单表/幂等键在 SQLite；决策 API 检测无 checkpoint 时执行同一幂等执行器并持久化 outcome。测试 `test_approval_survives_process_restart` 验证。
-- 局限：任意非审批中途节点中断/崩溃的完整恢复未承诺；当前只对人工审批路径做权威落库及恢复。
+1. **analyze_request**：DeepSeek 输出 `Analysis{intent,slots,write_requested,confidence}`；Pydantic 校验。
+2. **merge_slots**：多轮槽位保留；模型把序列号误放 model 槽位时确定性纠正（DEMO-CAM-0001 → serial_no）；识别规范型号/工单号；判断缺失字段。
+3. **clarify**：缺关键字段时模板化追问，最多2轮；无 tool 调用、无写入。
+4. **direct_response**：问候/超范围/越权修改已有工单的直接安全回复（Critic 也会审核）。
+5. **call_read_tools**：
+   - 仅当槽位有 `serial_no` 或 `work_order_no` 时，调用 DeepSeek 原生 **function calling** 工具规划（`tools` schema，`tool_choice=auto`）。
+   - 服务端白名单/Pydantic 再校验参数；执行 `lookup_device` / `get_work_order` 仅 SELECT 演示库。
+   - 确定性安全网：若模型漏选明显必要读取则补上；异常降级为确定性路由并在 trace 标 `status=error/fallback`。
+   - 每次工具调用单独 span（tool_name、耗时、脱敏参数、状态）。
+6. **retrieve_evidence**：pgvector + BM25 + RRF；用户假设性尾句“是升级失败吗”在检索前压缩，防止锚定；模型输出 `device_model` 可能不准？由槽位/工具核验得到的型号优先，确定性 metadata 过滤。
+7. **compose_answer**：DeepSeek 生成结构化 `AnswerDraft`（summary/findings/steps/business_facts/limitations/next_action/proposed_work_order）。给每次尝试建 span。若远程：
+   - **Critic** 第二模型调用独立审核：逐条检查 findings/steps 是否被 evidence_ids 原文支持，工具事实是否来自工具成功结果；输出 `ReviewResult{passed,issues,unsupported_claim_count}`。
+   - 不通过 → issues 写入 `revision_notes`，重写一次；第二稿再失败 → `ANSWER_REVIEW_FAILED`，不返回未经验证答案。
+8. **validate_answer（确定性硬 Guardrail）**：Pydantic schema；findings/steps 的每个 evidence_id 必须非空且属于本次 evidence 标签集合；非 create_work_order 清除 proposal；未核验设备不可有提案；只输出被引用证据的 citations。
+9. **propose_approval**：仅当 create_work_order + lookup 成功验证设备时，固化 `ActionProposal` 参数、hash、证据快照；创建 `approval_requests(pending)`；保存首条结构化回答与 pending 消息，状态 `awaiting_approval`；此时 work_orders 不新增。
+10. **wait_for_approval**：无副作用节点调用 `interrupt()`，内存 checkpointer 保存线程状态。
+11. **finalize_approval**：读审批表权威状态，调用幂等执行器创建 `draft`；生成 `approval_outcome` 消息与审计；重启兜底从 DB 重放幂等执行。
+12. **persist_normal**：保存响应、run metrics、更新会话上下文/审计。
 
-## 4. 检索与回答校验
+## 4. 数据库与 pgvector
 
-1. **切片：** 按 Markdown `##` 结构；chunk 带 `doc_id#cNN`、section、hash、token 估算和 384 维向量；文档元数据含 version/effective_date/status/device_models/source/license。
-2. **向量：** 对 ASCII/型号词 + 中文 2/3-gram 做带符号 feature hashing，L2 归一化。Query 扩展是显式小型词典（同义词/口语），不是隐藏模型。
-3. **BM25：** 中文单字+双字、ASCII 词和型号；与向量各取 Top-20，RRF k=60 融合。Hydrid 比 vector 在 test Recall@5 95.8→100%（72 条合成集，仅本数据结论）。
-4. **上下文：** Top-10 候选交给确定性抽取器；显示时只挑出被引用证据（citation 列表按 `E` 标签排序）。若 top manual 证据不足阈值，返回“没有找到足够依据”。
-5. **校验：** `validate_answer` 检查 findings/steps 每个 citation ID 均在本次证据；没有 ID 或编造 ID → 安全中止；`_citations_for` 只输出已引用证据；抽取式验证每条结论文本在引用原文中可找到。真实 LLM 适配器另有 JSON/Pydantic/重试测试，但实网语义忠实性未验证。
-6. **查询压缩：** 用户假设性尾句（“，是升级失败吗？”）在检索前剥离，避免用户猜测锚定检索；原话仍保留于分析/槽位/界面。
+SQLAlchemy 模型的关键列 `chunks.embedding` 使用 `EmbeddingVector(TypeDecorator)`：PostgreSQL 上为 `pgvector.sqlalchemy.Vector(384)`；隔离 SQLite 单测为 JSON fallback。`information_schema.columns` 实测 `USER-DEFINED / vector`，扩展版本存在。
 
-## 5. 数据一致性与审计
+`Retriever.rebuild(session)` 从 active documents/chunks 建 BM25 与内存矩阵；`Retriever.search`：
+- PostgreSQL：`SELECT chunk_id, 1 - (embedding <=> CAST(:qvec AS vector)) AS score FROM chunks` → 按 device_model metadata filter → dense Top20。
+- BM25 Top20；RRF(k=60) 融合 → TopK Evidence。
+- 本地向量是 hashed n-gram 特征（离线/低费用可复现），非神经 embedding；语义能力有限，报告明确。
+- `tests/test_enterprise_upgrade.py::test_real_postgresql_pgvector_backend` 实际检查 dialect=postgresql、extversion、udt_name=vector、retriever.vector_backend=pgvector、真实检索返回。
 
-- 审批状态：`pending → approved/rejected`（条件 UPDATE），`approved → executed/failed`；已结束状态反向决策 409。
-- `approval_requests` 唯一 `(run_id, action_type, args_hash)`；`work_orders.idempotency_key` 唯一。
-- 工单写入 + 审批 executed + 结果 + 审计在同一事务；冲突重读已有工单返回相同结果。
-- 审计关键动作：`auth.login_failed`、`auth.login`、`approval.created`、`approval.approved/rejected`、`work_order.created_draft`、`approval.executed`、`approval.execution_failed`。
-- trace 只存安全投影：节点/耗时/Token/工具名/脱敏参数/检索命中摘要；不存密码、Cookie、Authorization、隐藏 CoT。
+写入表：`stores/devices/work_orders`、`users/conversations/messages/runs`、`documents/chunks`、`approval_requests`、`audit_logs`、`trace_spans`。审批/幂等设计见 ADR-002；v2 实际写 PG。
 
-## 6. 前端状态
+## 5. 企业可观测与治理
 
-- 登录态恢复 `GET /auth/me`；登录页演示角色快填；所有 API 401 自动返回登录。
-- 会话页显示结构化摘要、发现、步骤、业务事实、限制/下一步、可点引用、审批卡、outcome。
-- 主管额外可见审批中心与角标：待审批优先，展示完整固化参数、引用依据快览、审批意见、已执行结果；决策后服务端重新取会话/列表，不靠前端乐观伪造。
-- 运行轨迹抽屉：拉取 `/runs/{id}/trace`，实际 span/耗时/Token/检索命中/工具参数；可类型分组/时间顺序切换。
-- 无构建步骤；缓存由浏览器/服务端正常提供。所有截图来自此界面。
+- `/api/v1/admin/overview`（supervisor）：真实 count/聚合（表行数、工单/审批/运行状态分布、avg latency、真实 input/output token 汇总、文档类型、embedding_model、runtime dialect/vector_backend/llm model、最近审计）。普通 agent 403。
+- `/api/v1/admin/audit-logs`：审计分页（上限200）。
+- `/metrics`：Prometheus 客户端独立 registry，`servicepilot_http_requests_total{method,route,status}`、duration histogram。
+- 前端 `运营总览`：通过真实 API 渲染，不写死假数据；刷新重新取数。
+- trace UI 展示 Agent 规划工具、Critic 审核结果、真实 tokens 等 span；不显示 hidden reasoning。
+
+## 6. 本机数据库部署说明
+
+- 原生 PostgreSQL server 在当前管理员/受限令牌环境不能直接运行（initdb 检测管理员权限）；因此本机使用 PGlite（真实 PostgreSQL WASM）通过 socket 提供线协议，未将其冒充为独立生产 PostgreSQL 集群。
+- `.runtime/node/pg_server.mjs` 为本地 sidecar 脚本（gitignored）：加载 `@electric-sql/pglite` + `@electric-sql/pglite-pgvector`，maxConnections=128，监听127.0.0.1:5432；数据目录 `.runtime/pglite-data`。
+- SQLAlchemy PG engine 配置 `prepare_threshold=None`（psycopg3 不使用服务器端命名 prepared statement），规避 PGlite 多连接复用器的 prepared statement 名称冲突；仍为参数化的 psycopg 安全绑定。
+- `docker-compose.yml`（pgvector/pgvector:pg16 + API + healthcheck + named volume）是 GitHub clone 后推荐便携路径；本机没有 Docker，未声称容器实跑。
+
+## 7. 残余风险
+
+真实 LLM 仍可能语义不忠实，Critic 是概率模型不是证明；合成数据/规则代理评分不等同人工评估；PGlite 是本地开发运行时，和独立 PG 集群在并发/运维上不同；限流单进程内存；公开演示账号；未公网部署。生产化需独立PG、密钥管理、SSO、队列、限流网关、真实安全审计与人工评估。

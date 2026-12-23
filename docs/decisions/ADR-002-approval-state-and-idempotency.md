@@ -9,7 +9,7 @@ LangGraph `interrupt()` 恢复时从节点开头重跑；仅依赖内存 checkpo
 
 ## 决策
 
-1. 模型只生成受约束的 `WorkOrderProposal`，不持有写工具。独立节点幂等创建 `approval_requests(status=pending)`；审批前 `work_orders` 不新增。
+1. 模型只生成受约束的 `WorkOrderProposal`，不持有写工具。独立节点幂等创建 `approval_requests(status=pending)`；审批前 `work_orders` 不新增。（v2 起持久化在 PostgreSQL，原则不变。）
 2. 独立 `wait_for_approval` 节点无副作用，只调用 `interrupt()`；批准/拒绝只由主管 API 执行，服务端使用带 `WHERE status='pending'` 的条件 UPDATE 持久化决定。
 3. 执行器只读取审批表：`args_json`、`args_hash` 是唯一权威；忽略客户端修改参数、哈希或状态。执行前再次验证门店/设备归属与设备状态。
 4. `WorkOrder.idempotency_key = "approval:<approval_id>"` 唯一约束；写工单、状态 `executed`、结果与审计事件在事务中提交。重复/并发/重试用同一结果。

@@ -1,16 +1,14 @@
-# Optional container recipe. Docker was not available in the delivery environment,
-# so this file is provided for convenience and has NOT been verified there.
+# Production-oriented container recipe. Docker was not available in the delivery
+# environment, so the PostgreSQL service path was verified natively instead.
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    SERVICEPILOT_DB_URL=sqlite:////app/data/runtime/servicepilot.db
+    PIP_NO_CACHE_DIR=1
 
 WORKDIR /app
 COPY requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r /app/requirements.txt \
-    && mkdir -p /app/data/runtime
+RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY backend/app /app/backend/app
 COPY backend/scripts /app/backend/scripts

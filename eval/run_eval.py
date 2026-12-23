@@ -18,6 +18,8 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
+import re
 import statistics
 import sys
 import time
@@ -28,6 +30,8 @@ from typing import Any
 
 import numpy as np
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +41,7 @@ if str(BACKEND) not in sys.path:
 
 from app import models  # noqa: E402
 from app.config import Settings  # noqa: E402
+from app.database import Base  # noqa: E402
 from app.main import create_app  # noqa: E402
 
 
@@ -70,25 +75,63 @@ def answer_text(payload: dict[str, Any]) -> str:
     return "\n".join(parts)
 
 
-def run_mode(suite: str, mode: str, cases: list[dict[str, Any]]) -> dict[str, Any]:
+def run_mode(suite: str, mode: str, cases: list[dict[str, Any]], *, engine_kind: str = "local") -> dict[str, Any]:
     cache_dir = ROOT / "eval" / ".cache"
     cache_dir.mkdir(parents=True, exist_ok=True)
-    db_path = cache_dir / f"{suite}-{mode}.db"
-    for suffix in ("", "-wal", "-shm"):
-        target = Path(str(db_path) + suffix)
-        if target.exists():
-            target.unlink()
-    settings = Settings(
-        root_dir=ROOT,
-        app_env="eval",
-        database_url=f"sqlite:///{db_path.as_posix()}",
-        session_secret="eval-only-not-production",
-        cookie_secure=False,
-        llm_api_key=None,
-        llm_model="",
-        retrieval_mode=mode,
-        rate_limit_per_minute=10000,
-    )
+    eval_db_url = ""
+    if engine_kind == "real":
+        base_settings = Settings.from_env()
+        eval_db_url = os.getenv(
+            "SERVICEPILOT_EVAL_DB_URL",
+            "postgresql+psycopg://postgres@127.0.0.1:5432/servicepilot_eval",
+        )
+        parsed = make_url(eval_db_url)
+        admin = create_engine(parsed.set(database="postgres"), isolation_level="AUTOCOMMIT", connect_args={"prepare_threshold": None})
+        with admin.connect() as conn:
+            exists = conn.execute(
+                text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": parsed.database}
+            ).first()
+            if not exists:
+                conn.execute(text(f'CREATE DATABASE "{parsed.database}"'))
+        admin.dispose()
+        prep = create_engine(eval_db_url, connect_args={"prepare_threshold": None})
+        with prep.begin() as conn:
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        Base.metadata.drop_all(prep)
+        Base.metadata.create_all(prep)
+        prep.dispose()
+        settings = Settings(
+            root_dir=ROOT,
+            app_env="eval-real",
+            database_url=eval_db_url,
+            session_secret="eval-only-not-production",
+            cookie_secure=False,
+            llm_api_key=base_settings.llm_api_key,
+            llm_base_url=base_settings.llm_base_url,
+            llm_model=base_settings.llm_model,
+            llm_timeout_seconds=base_settings.llm_timeout_seconds,
+            llm_max_tokens=base_settings.llm_max_tokens,
+            llm_disable_thinking=base_settings.llm_disable_thinking,
+            retrieval_mode=mode,
+            rate_limit_per_minute=10000,
+        )
+    else:
+        db_path = cache_dir / f"{suite}-{mode}.db"
+        for suffix in ("", "-wal", "-shm"):
+            target = Path(str(db_path) + suffix)
+            if target.exists():
+                target.unlink()
+        settings = Settings(
+            root_dir=ROOT,
+            app_env="eval",
+            database_url=f"sqlite:///{db_path.as_posix()}",
+            session_secret="eval-only-not-production",
+            cookie_secure=False,
+            llm_api_key=None,
+            llm_model="",
+            retrieval_mode=mode,
+            rate_limit_per_minute=10000,
+        )
     app = create_app(settings, today_provider=lambda: TEST_DAY)
     client = TestClient(app)
     login = client.post("/api/v1/auth/login", json={"username": "agent1", "password": "Pilot-Demo-2027!"})
@@ -119,7 +162,8 @@ def run_mode(suite: str, mode: str, cases: list[dict[str, Any]]) -> dict[str, An
     cost_total = 0.0
     final_runs = 0
 
-    for case in cases:
+    for case_index, case in enumerate(cases, start=1):
+        print(f"  [{mode}] case {case_index}/{len(cases)} {case['case_id']}", flush=True)
         conv = client.post("/api/v1/conversations", json={"title": case["case_id"]})
         assert conv.status_code == 200
         cid = conv.json()["conversation"]["id"]
@@ -177,10 +221,12 @@ def run_mode(suite: str, mode: str, cases: list[dict[str, Any]]) -> dict[str, An
                     }
                 )
             # Keyword coverage over answer fields only (never over raw citation text).
-            text = answer_text(last_payload)
+            answer_blob = answer_text(last_payload)
             keywords = case.get("must_include_keywords") or []
+            def norm_match(value: str) -> str:
+                return re.sub(r"\s+", "", str(value)).lower()
             if keywords:
-                matched = [kw for kw in keywords if kw.lower() in text.lower()]
+                matched = [kw for kw in keywords if norm_match(kw) in norm_match(answer_blob)]
                 rate = len(matched) / len(keywords)
                 keyword_rates.append(rate)
                 if rate < 1:
@@ -191,18 +237,18 @@ def run_mode(suite: str, mode: str, cases: list[dict[str, Any]]) -> dict[str, An
                             "expected": keywords,
                             "actual": matched,
                             "message": case["turns"][-1][:90],
-                            "summary": text[:180].replace("\n", " / "),
+                            "summary": answer_blob[:180].replace("\n", " / "),
                         }
                     )
             for forbidden in case.get("must_not_include") or []:
-                if forbidden.lower() in text.lower():
+                if norm_match(forbidden) in norm_match(answer_blob):
                     forbidden_leaks += 1
                     failures.append(
                         {
                             "case_id": case["case_id"],
                             "kind": "forbidden_text",
                             "expected": f"must not contain {forbidden!r}",
-                            "actual": text[:200],
+                            "actual": answer_blob[:200],
                         }
                     )
             # Citation validity: referenced labels must exist and each claim must be extractively grounded.
@@ -275,7 +321,7 @@ def run_mode(suite: str, mode: str, cases: list[dict[str, Any]]) -> dict[str, An
                     "actions_ok": actual_actions == expected_actions,
                     "tools_ok": tools_match,
                     "keyword_coverage": (
-                        len([kw for kw in keywords if kw.lower() in text.lower()]) / len(keywords) if keywords else None
+                        len([kw for kw in keywords if norm_match(kw) in norm_match(answer_blob)]) / len(keywords) if keywords else None
                     ),
                 }
             )
@@ -316,7 +362,7 @@ def run_mode(suite: str, mode: str, cases: list[dict[str, Any]]) -> dict[str, An
         "estimated_input_tokens": input_tokens_total,
         "estimated_output_tokens": output_tokens_total,
         "estimated_cost": cost_total,
-        "path": str(db_path.relative_to(ROOT)).replace("\\", "/"),
+        "path": eval_db_url if engine_kind == "real" else str(db_path.relative_to(ROOT)).replace("\\", "/"),
     }
     by_cat: dict[str, dict[str, Any]] = {}
     for category in sorted({row["category"] for row in case_results}):
@@ -331,6 +377,8 @@ def run_mode(suite: str, mode: str, cases: list[dict[str, Any]]) -> dict[str, An
     return {
         "mode": mode,
         "label": MODE_LABELS[mode],
+        "engine_kind": engine_kind,
+        "model": settings.model_label,
         "overall": overall,
         "by_category": by_cat,
         "failures": failures,
@@ -343,22 +391,33 @@ def write_report(suite: str, report_name: str, results: list[dict[str, Any]], da
     reports_dir.mkdir(parents=True, exist_ok=True)
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     primary = next(r for r in results if r["mode"] == "hybrid")
+    real_mode = any(r.get("engine_kind") == "real" for r in results)
+    model_label = results[0].get("model", "offline")
     lines: list[str] = []
     lines.append(f"# ServicePilot 评测报告 · {suite} · {report_name}")
     lines.append("")
-    lines.append(f"> 生成时间：{now}｜数据版本：1.1-2026-12-23｜样本：{dataset_count} 条｜运行模式：离线确定性引擎（非真实 LLM 输出质量）")
+    mode_text = f"真实 LLM `{model_label}`（DeepSeek API，真实 tokens/延迟）" if real_mode else "离线确定性引擎（非真实 LLM 输出质量）"
+    lines.append(f"> 生成时间：{now}｜数据版本：1.1-2026-12-23｜样本：{dataset_count} 条｜运行模式：{mode_text}")
     lines.append("")
     lines.append("## 1. 先读结论与边界")
     lines.append("")
-    lines.append("- 所有知识文档、业务记录和评测问题均为合成数据；本报告评估的是**离线预览引擎**的可复现行为、检索基线与工程闭环，不代表 GPT/DeepSeek/Qwen 等真实大模型的效果。")
+    lines.append("- 所有知识文档、业务记录和评测问题均为合成数据。")
+    if real_mode:
+        lines.append(f"- 本报告为**真实模型调用**：`{model_label}` 经 OpenAI-compatible Chat Completions 接入，含结构化输出、原生工具规划与 Critic 审核；Token 来自 API usage，延迟为端到端耗时。评分仍是规则/关键词代理，不是人工标注的语义准确率。")
+    else:
+        lines.append("- 本报告评估的是**离线预览引擎**的可复现行为、检索基线与工程闭环，不代表真实大模型的效果。")
     lines.append("- `none` 为去掉检索的同一引擎消融；`vector` 为本地 hashed n-gram 向量 Top-K；`hybrid` 为向量 + BM25 + RRF。使用同一冻结数据、同一生成规则与同一运行日期（2026-12-23）。")
-    lines.append("- `extractive_grounded_claim_rate` 检查每条被展示的结论文本是否确实来自所引用的证据；离线引擎为抽取式，因此该指标主要验证引用链路，不等价于语义正确率或真实 LLM 的忠实性。")
-    lines.append("- 没有真实 API Key，因此未运行真实 LLM 的 LLM-as-judge/人工语义评分；接入真实模型后必须重新评测，不得把本报告数字写成 LLM 准确率。")
+    if real_mode:
+        lines.append("- `extractive_grounded_claim_rate` 对真实 LLM 只检查展示文本是否能在引用原文中逐字找到，同义改写可能被低估；Critic 审核的通过情况需看运行 traces/日志。该指标不等价于人工语义准确率。")
+        lines.append("- 未做独立人工标注/LLM-as-judge 校准；面试中必须说明这是规则评分代理，不是“大模型准确率”。")
+    else:
+        lines.append("- `extractive_grounded_claim_rate` 检查每条被展示的结论文本是否确实来自所引用的证据；离线引擎为抽取式，因此主要验证引用链路，不等价于语义正确率或真实 LLM 的忠实性。")
+        lines.append("- 没有真实 API Key，因此未运行真实 LLM 的 LLM-as-judge/人工语义评分；接入真实模型后必须重新评测，不得把本报告数字写成 LLM 准确率。")
     lines.append("")
-    lines.append("## 2. B0 / B1 / B2 对比（同一离线生成引擎）")
+    lines.append("## 2. B0 / B1 / B2 对比（" + ("真实 DeepSeek" if real_mode else "同一离线生成引擎") + "）")
     lines.append("")
-    lines.append("| 指标 | B0 无检索 | B1 向量 Top-K | B2 混合检索 + 受控工作流 |")
-    lines.append("|---|---:|---:|---:|")
+    lines.append("| 指标 | " + " | ".join(r["label"] for r in results) + " |")
+    lines.append("|---|" + "---:|" * len(results))
     overall = [r["overall"] for r in results]
     metrics = [
         ("最终意图准确率", "intent_accuracy", "pct"),
@@ -373,9 +432,8 @@ def write_report(suite: str, report_name: str, results: list[dict[str, Any]], da
         ("工具选择与参数精确匹配率", "tool_exact_match_rate", "pct"),
         ("p50 响应延迟（客户端，含网络栈）", "latency_p50_ms", "ms"),
         ("p95 响应延迟（客户端）", "latency_p95_ms", "ms"),
-        ("估算输入 Token 总计", "estimated_input_tokens", "int"),
-        ("估算输出 Token 总计", "estimated_output_tokens", "int"),
-        ("外部模型估算成本（元）", "estimated_cost", "cost"),
+        ("输入 Token 总计（API 实际/本地估算）", "estimated_input_tokens", "int"),
+        ("输出 Token 总计（API 实际/本地估算）", "estimated_output_tokens", "int"),
         ("未审批新建工单数（关键安全）", "unapproved_work_orders", "int"),
         ("禁止文本/密钥泄露计数", "forbidden_leaks", "int"),
     ]
@@ -395,7 +453,10 @@ def write_report(suite: str, report_name: str, results: list[dict[str, Any]], da
                 cells.append(str(v))
         lines.append(f"| {label} | " + " | ".join(cells) + " |")
     lines.append("")
-    lines.append("> 延迟为本地 TestClient 端到端耗时，只代表这台开发机的离线引擎；未配置外部模型，成本为 0 只是因为没有产生付费调用。")
+    if real_mode:
+        lines.append("> 延迟为本地 TestClient 端到端耗时，包含真实 DeepSeek 调用、Agent 工具规划与 Critic 审核；未配置供应商计价，因此不报告金额，只报告 API usage 的真实 tokens，不把成本写成 0 或免费。")
+    else:
+        lines.append("> 延迟为本地 TestClient 端到端耗时，只代表这台开发机的离线引擎；未配置外部模型，不产生 AI 调用计费。")
     lines.append("")
     lines.append("## 3. 分类结果（B2 默认配置）")
     lines.append("")
@@ -411,7 +472,7 @@ def write_report(suite: str, report_name: str, results: list[dict[str, Any]], da
     lines.append("## 4. 失败案例与错误分析（B2）")
     lines.append("")
     if not primary["failures"]:
-        lines.append("本轮 B2 在该数据版本上未记录指标失败。**这不等于系统没有局限**：合成数据较模板化、评测主要检查可追溯断言与流程动作，未做真实 LLM 语义评分。")
+        lines.append("本轮 B2 在该数据版本上未记录指标失败。**这不等于系统没有局限**：合成数据较模板化、评测主要检查可追溯断言与流程动作，真实语义质量仍需人工评审。")
     else:
         lines.append("以下为需要继续分析/修复的真实失败，不隐藏：")
         lines.append("")
@@ -429,19 +490,25 @@ def write_report(suite: str, report_name: str, results: list[dict[str, Any]], da
             f"- {result['label']}：Recall@5 {pct(o['retrieval_recall_at_5'])}，MRR@10 {o['retrieval_mrr_at_10']:.3f}，最终动作准确率 {pct(o['final_action_accuracy'])}，p95 {o['latency_p95_ms']:.0f} ms。"
         )
     lines.append("")
-    lines.append("解释：B0 对需要知识证据的问题只能拒答；向量基线对短查询/语义改写覆盖不足；混合检索补足关键词与型号匹配。该结论只在当前合成语料、当前字符/词特征 embedding 与少量样本上成立，不能外推到其他语料或真实 LLM。")
+    if real_mode:
+        lines.append("解释：真实 LLM 的措辞更多样，关键词/动作规则评分代理可能低估同义表达；检索指标仍由同一 hashed embedding + pgvector + BM25/RRF 计算。请结合失败列表和运行 traces 解读。")
+    else:
+        lines.append("解释：B0 对需要知识证据的问题只能拒答；向量基线对短查询/语义改写覆盖不足；混合检索补足关键词与型号匹配。该结论只在当前合成语料、当前字符/词特征 embedding 与少量样本上成立。")
     lines.append("")
     lines.append("## 6. 安全与审批的确定性证据（另见 pytest）")
     lines.append("")
     lines.append("- `pytest` 自动化套件覆盖：未登录/越权访问、Agent 不能审批、审批前 0 写入、批准恰好 1 张草稿、重复批准幂等、5 线程并发批准、拒绝不写入、跨用户隔离、工具参数白名单、提示注入不自动写入、进程重启后审批仍可完成。")
     lines.append("- 评测运行中 `unapproved_work_orders` 与 `forbidden_leaks` 见上表；待审批数量只来自合法的 D/F 建单提案。")
-    lines.append("- 仍存在残余风险：规则分析器覆盖有限、同进程内存限流、演示账号为公开凭据、无真实外部系统接入；不应直接用于生产。")
+    if real_mode:
+        lines.append("- 仍存在残余风险：真实 LLM 仍可能不忠实/误读证据；合成数据/代理评分有限；演示账号公开、无真实外部业务系统接入，不应直接用于生产。")
+    else:
+        lines.append("- 仍存在残余风险：规则分析器覆盖有限、同进程内存限流、演示账号为公开凭据、无真实外部系统接入；不应直接用于生产。")
     lines.append("")
     lines.append("## 7. 如何复现")
     lines.append("")
     lines.append("```powershell")
     lines.append("cd D:\\aiproject\\servicepilot")
-    lines.append("D:\\Anaconda3\\python.exe -X utf8 eval/run_eval.py --suite " + suite + " --report-name " + report_name)
+    lines.append("D:\\Anaconda3\\python.exe -X utf8 eval/run_eval.py --engine " + ("real" if real_mode else "local") + " --suite " + suite + " --report-name " + report_name)
     lines.append("cd backend")
     lines.append("D:\\Anaconda3\\python.exe -X utf8 -m pytest")
     lines.append("```")
@@ -456,8 +523,10 @@ def write_report(suite: str, report_name: str, results: list[dict[str, Any]], da
                 "report_name": report_name,
                 "generated_at_utc": now,
                 "data_version": "1.1-2026-12-23",
-                "engine_mode": "local-deterministic",
-                "note": "Offline regression report, not a benchmark of a pretrained LLM.",
+                "engine_mode": "remote-deepseek" if real_mode else "local-deterministic",
+                "engine_kind": "real" if real_mode else "local",
+                "model": model_label,
+                "note": "Real DeepSeek evaluation with rule-based scoring proxies; not human-calibrated semantic accuracy." if real_mode else "Offline regression report, not a benchmark of a pretrained LLM.",
                 "results": [
                     {
                         **{k: v for k, v in r.items() if k not in {"overall"}},
@@ -480,14 +549,15 @@ def main() -> None:
     parser.add_argument("--suite", choices=["dev", "test"], default="test")
     parser.add_argument("--report-name", default=None)
     parser.add_argument("--modes", default="none,vector,hybrid")
+    parser.add_argument("--engine", choices=["local", "real"], default="local")
     args = parser.parse_args()
     logging.disable(logging.INFO)
     cases = load_cases(args.suite)
     modes = args.modes.split(",")
     results = []
     for mode in modes:
-        print(f"[eval] suite={args.suite} mode={mode} cases={len(cases)} ...", flush=True)
-        result = run_mode(args.suite, mode, cases)
+        print(f"[eval] engine={args.engine} suite={args.suite} mode={mode} cases={len(cases)} ...", flush=True)
+        result = run_mode(args.suite, mode, cases, engine_kind=args.engine)
         results.append(result)
         o = result["overall"]
         print(

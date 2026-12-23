@@ -13,6 +13,7 @@ const state = {
   currentApprovals: new Map(),
   inbox: [],
   inboxPendingCount: 0,
+  overview: null,
   sending: false,
   view: "chat",
 };
@@ -23,12 +24,14 @@ const PRIORITY_LABELS = { normal: "普通", high: "高", urgent: "紧急" };
 const DOC_TYPE_LABELS = { manual: "设备手册", policy: "售后政策", sop: "坐席 SOP", resolved_case: "已解决案例" };
 const NODE_LABELS = {
   analyze_request: "理解请求与抽取槽位",
+  plan_tool_calls: "Agent 规划工具调用",
   merge_slots: "合并多轮上下文",
   clarify: "生成澄清问题",
   direct_response: "直接回复",
   call_read_tools: "调用业务查询工具",
   retrieve_evidence: "检索知识库证据",
   compose_answer: "生成结构化回答",
+  review_answer: "Critic 核验回答依据",
   validate_answer: "校验结构与引用",
   propose_approval: "生成受控建单提案",
   finalize_approval: "执行审批结果",
@@ -140,13 +143,14 @@ async function submitLogin(username, password) {
   }
 }
 async function enterApp(user) {
-  Object.assign(state, { user, inbox: [], inboxPendingCount: 0, conversations: [], currentConversationId: null, currentConversation: null, messages: [], currentApprovals: new Map(), view: "chat", sending: false });
+  Object.assign(state, { user, inbox: [], inboxPendingCount: 0, overview: null, conversations: [], currentConversationId: null, currentConversation: null, messages: [], currentApprovals: new Map(), view: "chat", sending: false });
   $("#login-view").classList.add("hidden"); $("#app-view").classList.remove("hidden");
   $("#user-name").textContent = user.display_name;
   $("#user-role-label").textContent = ROLE_LABELS[user.role] || user.role;
   $("#user-avatar").textContent = user.display_name.slice(0, 1);
   $("#user-avatar").className = `avatar ${user.role === "supervisor" ? "avatar-sup" : "avatar-agent"}`;
   $("#nav-approvals").classList.toggle("hidden", user.role !== "supervisor");
+  $("#nav-overview").classList.toggle("hidden", user.role !== "supervisor");
   $("#composer-input").value = ""; autoGrowComposer(); updateView(); renderMessages();
   await loadConversations();
   if (user.role === "supervisor") await loadApprovals();
@@ -201,14 +205,24 @@ function updateHeader() {
   if (state.view === "approvals") {
     $("#page-title").textContent = "审批中心"; $("#page-subtitle").textContent = "人工把关每一次写操作，批准前不会生成工单"; return;
   }
+  if (state.view === "overview") {
+    $("#page-title").textContent = "运营总览"; $("#page-subtitle").textContent = "数据库、Agent 运行与审计实时运营视图"; return;
+  }
   $("#page-title").textContent = state.conversation?.title || "对话工作台";
   $("#page-subtitle").textContent = state.currentConversationId ? "所有回答均可回看证据与运行轨迹" : "描述设备现象，获得有出处的排查建议";
 }
 function updateView() {
   const approvals = state.view === "approvals" && state.user?.role === "supervisor";
-  $("#chat-view").classList.toggle("hidden", approvals); $("#approvals-view").classList.toggle("hidden", !approvals);
-  $("#nav-chat").classList.toggle("active", !approvals); $("#nav-approvals").classList.toggle("active", approvals);
-  updateHeader(); if (approvals) renderApprovals();
+  const overview = state.view === "overview" && state.user?.role === "supervisor";
+  $("#chat-view").classList.toggle("hidden", approvals || overview);
+  $("#approvals-view").classList.toggle("hidden", !approvals);
+  $("#overview-view").classList.toggle("hidden", !overview);
+  $("#nav-chat").classList.toggle("active", !approvals && !overview);
+  $("#nav-approvals").classList.toggle("active", approvals);
+  $("#nav-overview").classList.toggle("active", overview);
+  updateHeader();
+  if (approvals) renderApprovals();
+  if (overview) renderOverview();
 }
 function scrollToBottom(smooth = true) {
   requestAnimationFrame(() => { const scroller = $("#chat-scroll"); scroller.scrollTo({ top: scroller.scrollHeight, behavior: smooth ? "smooth" : "auto" }); });
@@ -464,7 +478,10 @@ function traceItemsHtml(spans, maxDuration) {
     if (span.input_tokens || span.output_tokens) metaBits.push(`Token ${span.input_tokens} → ${span.output_tokens}`);
     const meta = span.metadata || {};
     if (span.span_type === "retrieval") metaBits.push(`命中 ${meta.hit_count ?? "—"} 条 · ${meta.mode || ""}`);
-    if (span.span_type === "guardrail") metaBits.push(`引用 ${meta.citation_count ?? 0} 条`);
+    if (span.span_type === "guardrail") {
+      if (span.node_name === "review_answer") metaBits.push(`Critic 审核${meta.passed ? "通过" : "需修订"}${meta.unsupported_claim_count ? ` · 无依据 ${meta.unsupported_claim_count} 条` : ""}`);
+      else metaBits.push(`引用 ${meta.citation_count ?? 0} 条`);
+    }
     if (span.span_type === "tool" && meta.arguments) metaBits.push(`参数 ${Object.entries(meta.arguments).map(([k, v]) => `${k}=${v}`).join(", ")}`);
     if (span.status === "error") metaBits.push(`状态 error${meta.error_code ? " · " + meta.error_code : ""}`);
     return `<div class="trace-item ${span.status === "error" ? "error" : ""}">
@@ -485,7 +502,7 @@ async function openTrace(runId) {
     const body = `
       <div class="trace-summary">
         <div class="trace-metric"><small>总耗时（含人工等待）</small><b>${fmtMs(trace.latency_ms)}</b></div>
-        <div class="trace-metric"><small>估算 Token</small><b>${(trace.input_tokens || 0) + (trace.output_tokens || 0)}<span>in ${trace.input_tokens || 0} / out ${trace.output_tokens || 0}</span></b></div>
+        <div class="trace-metric"><small>Token 用量</small><b>${(trace.input_tokens || 0) + (trace.output_tokens || 0)}<span>in ${trace.input_tokens || 0} / out ${trace.output_tokens || 0}</span></b></div>
         <div class="trace-metric"><small>运行状态</small><b>${esc(trace.status === "completed" ? "已完成" : trace.status === "awaiting_approval" ? "待审批" : trace.status === "failed" ? "失败" : trace.status)}</b></div>
       </div>
       <p class="trace-id">RUN ${esc(trace.run_id)} · ${esc(trace.intent_label || "未分类")} · ${esc(state.meta?.engine?.mode === "remote" ? "远程模型" : "离线确定性引擎")}</p>
@@ -500,6 +517,89 @@ async function openTrace(runId) {
       $("#trace-items").innerHTML = traceItemsHtml(source, maxDuration);
     });
   } catch (error) { $("#drawer-body").innerHTML = `<div class="limitations-box">${icon("info")}<span>${esc(error.message)}</span></div>`; }
+}
+
+/* ───────────────────────────── Operations overview ───────────────────────────── */
+function showOverview() {
+  if (state.user?.role !== "supervisor") return;
+  state.view = "overview";
+  updateView();
+  closeMobileSidebar();
+  loadOverview();
+}
+async function loadOverview() {
+  try {
+    state.overview = await api("/admin/overview");
+    if (state.view === "overview") renderOverview();
+  } catch (error) {
+    if (error.status !== 401) showToast(error.message, "error");
+  }
+}
+function renderOverview() {
+  const root = $("#overview-content");
+  const data = state.overview;
+  if (!data) {
+    root.innerHTML = `<div class="typing-card"><span class="typing-dots"><i></i><i></i><i></i></span><span>正在读取运营数据…</span></div>`;
+    return;
+  }
+  const counts = data.counts || {};
+  const run = data.runs || {};
+  const runtime = data.runtime || {};
+  const pending = Number(data.approvals_by_status?.pending || 0);
+  const executed = Number(data.approvals_by_status?.executed || 0);
+  const workOrders = data.work_orders_by_status || {};
+  const runsStatus = data.runs_by_status || {};
+  const docsTypes = data.knowledge?.documents_by_type || {};
+  const docLabel = { manual: "设备手册", policy: "售后政策", sop: "坐席 SOP", resolved_case: "已解决案例" };
+  const runLabel = { completed: "已完成", failed: "失败", awaiting_approval: "待审批", running: "运行中" };
+  const workLabel = { draft: "草稿", in_progress: "处理中", pending_acceptance: "待受理", waiting_parts: "等待配件", completed: "已完成", closed: "已关闭", cancelled: "已取消" };
+  const bars = (obj, labels) => {
+    const entries = Object.entries(obj || {});
+    const max = Math.max(1, ...entries.map(([, value]) => Number(value)));
+    if (!entries.length) return '<div class="audit-empty">暂无数据</div>';
+    return `<div class="bar-list">${entries.map(([key, value]) => `<div class="bar-row"><span>${esc(labels[key] || key)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(4, Number(value) / max * 100).toFixed(1)}%"></div></div><b>${esc(value)}</b></div>`).join("")}</div>`;
+  };
+  const actionLabel = (action) => ({
+    "auth.login": "登录成功", "approval.created": "创建建单提案", "approval.approved": "主管批准",
+    "approval.rejected": "主管拒绝", "approval.executed": "工单草稿已执行", "work_order.created_draft": "创建草稿工单",
+    "approval.execution_failed": "执行失败",
+  }[action] || action);
+  const actionClass = (action) => action === "approval.rejected" || action.includes("failed") ? "amber" : action.includes("executed") || action.includes("created_draft") ? "green" : "";
+  const audit = Array.isArray(data.audit) ? data.audit : [];
+  const auditHtml = audit.length ? `<table class="audit-table"><thead><tr><th>事件</th><th>角色</th><th>资源</th><th>时间</th></tr></thead><tbody>${audit.map((item) => `<tr><td><span class="audit-action ${actionClass(item.action)}">${esc(actionLabel(item.action))}</span></td><td>${esc(item.actor_role || "—")}</td><td>${esc(item.resource_type || "—")} · ${esc(String(item.resource_id || "").slice(0, 16))}</td><td>${esc(fmtTime(item.created_at))}</td></tr>`).join("")}</tbody></table>` : '<div class="audit-empty">还没有审计事件。登录并发起一次对话后会显示。</div>';
+  root.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi-card primary"><small>当前模型引擎</small><b style="font-size:19px;letter-spacing:0">${esc(runtime.llm_model || "—")}</b><em>${runtime.llm_mode === "remote" ? "真实 LLM 调用 · 工具规划 · Critic 审核" : "离线确定性引擎"}</em></div>
+      <div class="kpi-card"><small>知识库文档 / Chunks</small><b>${esc(counts.documents ?? 0)}<span style="font:400 12px var(--font);color:#8aa09c"> / ${esc(counts.chunks ?? 0)}</span></b><em>${esc(data.knowledge?.embedding_model || "—")}</em></div>
+      <div class="kpi-card"><small>演示工单 / 已执行草稿</small><b>${esc(counts.work_orders ?? 0)}<span style="font:400 12px var(--font);color:#8aa09c"> / ${executed}</span></b><em>工单数据在 PostgreSQL，写操作须主管审批</em></div>
+      <div class="kpi-card"><small>Agent 运行 / 待审批</small><b>${esc(run.total ?? 0)}<span style="font:400 12px var(--font);color:#8aa09c"> / ${pending}</span></b><em>Avg ${fmtMs(run.avg_latency_ms)} · 输入 ${run.input_tokens || 0} / 输出 ${run.output_tokens || 0} tokens</em></div>
+    </div>
+    <div class="overview-panels">
+      <section class="panel"><div class="panel-head"><h3>数据库与 Agent 运行时</h3><span><span class="status-dot"></span>LIVE</span></div>
+        <div class="runtime-list">
+          <div class="runtime-row"><span>数据库方言</span><b>${esc(runtime.database_dialect || "—")}</b></div>
+          <div class="runtime-row"><span>向量检索后端</span><b>${esc(runtime.vector_backend || "—")} (pgvector extension)</b></div>
+          <div class="runtime-row"><span>LLM Provider</span><b>${esc(runtime.llm_provider || "—")} · ${esc(runtime.llm_model || "—")}</b></div>
+          <div class="runtime-row"><span>工作流</span><b>LangGraph · Human-in-the-loop · Idempotent Executor</b></div>
+          <div class="runtime-row"><span>数据边界</span><b>全合成演示数据 · 不对接真实业务系统</b></div>
+          <div class="runtime-row"><span>快照时间</span><b>${esc(fmtTime(data.generated_at))}</b></div>
+        </div>
+      </section>
+      <section class="panel"><div class="panel-head"><h3>Agent 运行状态分布</h3><span>RUN TELEMETRY</span></div>${bars(runsStatus, runLabel)}
+        <div class="panel-head" style="margin-top:16px"><h3>工单状态分布</h3><span>WORK ORDERS</span></div>${bars(workOrders, workLabel)}
+      </section>
+      <section class="panel"><div class="panel-head"><h3>知识库文档构成</h3><span>${esc(counts.documents ?? 0)} DOCUMENTS</span></div>${bars(docsTypes, docLabel)}</section>
+      <section class="panel"><div class="panel-head"><h3>治理与业务规模</h3><span>GOVERNANCE</span></div>
+        <div class="runtime-list">
+          <div class="runtime-row"><span>演示用户 / 门店 / 设备</span><b>${esc(counts.users ?? 0)} / ${esc(counts.stores ?? 0)} / ${esc(counts.devices ?? 0)}</b></div>
+          <div class="runtime-row"><span>会话 / 消息</span><b>${esc(counts.conversations ?? 0)} / ${esc(counts.messages ?? 0)}</b></div>
+          <div class="runtime-row"><span>已执行审批 / 待审批</span><b>${executed} / ${pending}</b></div>
+          <div class="runtime-row"><span>审计事件总数</span><b>${esc(counts.audit_events ?? 0)}</b></div>
+        </div>
+      </section>
+      <section class="panel wide"><div class="panel-head"><h3>最近审计事件</h3><span>APPEND-ONLY AUDIT TRAIL</span></div>${auditHtml}</section>
+    </div>
+    <p class="overview-footnote">所有数字直接来自当前 PostgreSQL 连接；Token 为模型返回的真实用量（离线模式为估算）。未配置真实付费计费单位时不展示金额，避免把估算当实际成本。</p>`;
 }
 
 /* ───────────────────────────── Toast ───────────────────────────── */
@@ -521,6 +621,8 @@ function bindEvents() {
   $("#brand-home").addEventListener("click", (event) => { event.preventDefault(); newChat(); });
   $("#nav-chat").addEventListener("click", () => { state.view = "chat"; updateView(); closeMobileSidebar(); scrollToBottom(false); });
   $("#nav-approvals").addEventListener("click", showApprovals);
+  $("#nav-overview").addEventListener("click", showOverview);
+  $("#overview-refresh").addEventListener("click", loadOverview);
   $("#conversation-list").addEventListener("click", (event) => { const item = event.target.closest("[data-conversation-id]"); if (item) selectConversation(item.dataset.conversationId); });
   $("#menu-btn").addEventListener("click", () => $("#app-view").classList.add("sidebar-open"));
   $("#sidebar-scrim").addEventListener("click", closeMobileSidebar);

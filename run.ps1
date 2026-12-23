@@ -13,13 +13,31 @@ $Python = if ($env:SERVICEPILOT_PYTHON) {
     "python"
 }
 
-if (-not (Test-Path (Join-Path $Root "data\servicepilot.db"))) {
-    Write-Host "[ServicePilot] First run: creating synthetic demo data..." -ForegroundColor Cyan
-    & $Python -X utf8 (Join-Path $Root "backend\scripts\seed_demo.py")
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+$env:PYTHONUTF8 = "1"
+
+function Test-LocalPort([int]$Port) {
+    try {
+        $client = [System.Net.Sockets.TcpClient]::new()
+        $iar = $client.BeginConnect("127.0.0.1", $Port, $null, $null)
+        $ok = $iar.AsyncWaitHandle.WaitOne(400)
+        if ($ok -and $client.Connected) { $client.EndConnect($iar); $client.Close(); return $true }
+        $client.Close(); return $false
+    } catch { return $false }
 }
 
-$env:PYTHONUTF8 = "1"
+$sidecar = Join-Path $Root ".runtime\node\pg_server.mjs"
+if (-not (Test-LocalPort 5432) -and (Test-Path $sidecar)) {
+    $nodeExe = if ($env:SERVICEPILOT_NODE) { $env:SERVICEPILOT_NODE }
+        elseif (Test-Path "E:\Nodejs\node.exe") { "E:\Nodejs\node.exe" } else { "node" }
+    Write-Host "[ServicePilot] Starting embedded PostgreSQL/pgvector runtime..." -ForegroundColor Cyan
+    Start-Process -FilePath $nodeExe -ArgumentList @($sidecar, (Join-Path $Root ".runtime\pglite-data"), "5432", "127.0.0.1") -WindowStyle Hidden | Out-Null
+    for ($i = 0; $i -lt 40; $i++) { Start-Sleep -Milliseconds 500; if (Test-LocalPort 5432) { break } }
+}
+
+if (-not (Test-LocalPort 5432)) {
+    Write-Warning "PostgreSQL is not listening on 5432. Start Docker Compose (db service) or configure SERVICEPILOT_DB_URL."
+}
+
 Write-Host ""
 Write-Host "  ServicePilot is starting..." -ForegroundColor Green
 Write-Host "  URL:    http://$BindHost`:$Port" -ForegroundColor White

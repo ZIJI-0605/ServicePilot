@@ -1,16 +1,36 @@
-# Optional and UNVERIFIED in the delivery environment (Docker was not installed).
-# First run bootstraps the synthetic DB and index. Set a real random session secret.
+# Recommended portable stack: real PostgreSQL 16 + pgvector + FastAPI.
+# Docker itself was unavailable on the delivery machine; the application path was
+# validated against a PostgreSQL wire-compatible engine locally.
 services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: servicepilot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-servicepilot-local-dev}
+      POSTGRES_DB: servicepilot
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U servicepilot -d servicepilot"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - servicepilot_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
   servicepilot:
     build: .
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "8000:8000"
     environment:
       SERVICEPILOT_SESSION_SECRET: ${SERVICEPILOT_SESSION_SECRET:-change-this-demo-secret-before-sharing}
       SERVICEPILOT_COOKIE_SECURE: "false"
-      SERVICEPILOT_DB_URL: sqlite:////app/data/runtime/servicepilot.db
-    volumes:
-      - servicepilot_runtime:/app/data/runtime
+      SERVICEPILOT_DB_URL: postgresql+psycopg://servicepilot:${POSTGRES_PASSWORD:-servicepilot-local-dev}@db:5432/servicepilot
+      SERVICEPILOT_LLM_API_KEY: ${SERVICEPILOT_LLM_API_KEY:-}
+      SERVICEPILOT_LLM_BASE_URL: ${SERVICEPILOT_LLM_BASE_URL:-https://api.deepseek.com/v1}
+      SERVICEPILOT_LLM_MODEL: ${SERVICEPILOT_LLM_MODEL:-deepseek-flash}
+      SERVICEPILOT_LLM_DISABLE_THINKING: "true"
     restart: unless-stopped
 volumes:
-  servicepilot_runtime:
+  servicepilot_pgdata:

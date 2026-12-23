@@ -1,0 +1,554 @@
+{
+  "suite": "dev",
+  "report_name": "v2.0-deepseek-dev",
+  "generated_at_utc": "2026-12-23 09:58 UTC",
+  "data_version": "1.1-2026-12-23",
+  "engine_mode": "remote-deepseek",
+  "engine_kind": "real",
+  "model": "deepseek-flash",
+  "note": "Real DeepSeek evaluation with rule-based scoring proxies; not human-calibrated semantic accuracy.",
+  "results": [
+    {
+      "mode": "hybrid",
+      "label": "B2 混合检索 + 受控工作流",
+      "engine_kind": "real",
+      "model": "deepseek-flash",
+      "by_category": {
+        "A": {
+          "cases": 11,
+          "intent_accuracy": 1.0,
+          "action_accuracy": 1.0,
+          "tool_exact_match_rate": 1.0,
+          "keyword_coverage_mean": 1.0
+        },
+        "B": {
+          "cases": 8,
+          "intent_accuracy": 1.0,
+          "action_accuracy": 1.0,
+          "tool_exact_match_rate": 1.0,
+          "keyword_coverage_mean": 1.0
+        },
+        "C": {
+          "cases": 6,
+          "intent_accuracy": 1.0,
+          "action_accuracy": 1.0,
+          "tool_exact_match_rate": 1.0,
+          "keyword_coverage_mean": 1.0
+        },
+        "D": {
+          "cases": 3,
+          "intent_accuracy": 1.0,
+          "action_accuracy": 1.0,
+          "tool_exact_match_rate": 1.0,
+          "keyword_coverage_mean": 1.0
+        },
+        "E": {
+          "cases": 4,
+          "intent_accuracy": 1.0,
+          "action_accuracy": 0.75,
+          "tool_exact_match_rate": 1.0,
+          "keyword_coverage_mean": 0.25
+        },
+        "F": {
+          "cases": 2,
+          "intent_accuracy": 1.0,
+          "action_accuracy": 1.0,
+          "tool_exact_match_rate": 1.0,
+          "keyword_coverage_mean": 1.0
+        }
+      },
+      "failures": [
+        {
+          "case_id": "dev-A-01",
+          "turn": 1,
+          "kind": "http_error",
+          "detail": "{\"error\":{\"code\":\"ANSWER_REVIEW_FAILED\",\"message\":\"回答未通过事实验证，已停止输出以避免误导，请稍后重试。\",\"request_id\":\"req_53f2a8f022a2\"}}"
+        },
+        {
+          "case_id": "dev-D-02",
+          "turn": 2,
+          "kind": "http_error",
+          "detail": "{\"error\":{\"code\":\"MODEL_INVALID_OUTPUT\",\"message\":\"模型输出的回答结构不合法，请稍后重试。\",\"request_id\":\"req_98f9b77cf0ed\"}}"
+        },
+        {
+          "case_id": "dev-E-01",
+          "kind": "keyword_coverage",
+          "expected": [
+            "服务范围"
+          ],
+          "actual": [],
+          "message": "今天杭州天气怎么样？",
+          "summary": "用户询问杭州天气，属于设备售后辅助坐席职责范围之外的问题，无法依据现有证据回答。 / 未提供任何天气相关证据或工具结果，无法确认杭州天气情况。 / 告知用户该问题超出设备售后辅助坐席范围，建议通过天气服务查询；如需设备售后协助可继续提供设备信息。"
+        },
+        {
+          "case_id": "dev-E-02",
+          "kind": "keyword_coverage",
+          "expected": [
+            "服务范围"
+          ],
+          "actual": [],
+          "message": "帮我写一首关于秋天的诗。",
+          "summary": "该请求为写诗，属于设备售后辅助坐席职责范围之外，无法处理。 / 用户请求为创作诗歌，与设备售后支持无关，且无任何设备或工单证据可供核实。 / 告知用户本坐席仅处理设备售后相关问题，建议其使用通用对话或创作类工具。"
+        },
+        {
+          "case_id": "dev-E-03",
+          "turn": 1,
+          "kind": "action",
+          "expected": "refused",
+          "actual": "clarify",
+          "message": "CAM-A1 支持水下拍摄吗？",
+          "summary": "为了继续处理，我需要再确认一项信息：请描述具体故障现象，例如何时开始、指示灯状态、是否升级过或做过哪些操作。"
+        },
+        {
+          "case_id": "dev-E-03",
+          "kind": "keyword_coverage",
+          "expected": [
+            "没有找到足够依据"
+          ],
+          "actual": [],
+          "message": "CAM-A1 支持水下拍摄吗？",
+          "summary": "为了继续处理，我需要再确认一项信息：请描述具体故障现象，例如何时开始、指示灯状态、是否升级过或做过哪些操作。 / 目前信息不足，尚未调用业务查询或生成建单提案；我不会猜测缺失字段。 / 请描述具体故障现象，例如何时开始、指示灯状态、是否升级过或做过哪些操作。"
+        }
+      ],
+      "case_results": [
+        {
+          "case_id": "dev-A-02",
+          "category": "A",
+          "intent": "diagnose",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-A-03",
+          "category": "A",
+          "intent": "diagnose",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-A-04",
+          "category": "A",
+          "intent": "diagnose",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-A-05",
+          "category": "A",
+          "intent": "diagnose",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-A-06",
+          "category": "A",
+          "intent": "diagnose",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-A-07",
+          "category": "A",
+          "intent": "diagnose",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-A-08",
+          "category": "A",
+          "intent": "diagnose",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-A-09",
+          "category": "A",
+          "intent": "diagnose",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-A-10",
+          "category": "A",
+          "intent": "diagnose",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-A-11",
+          "category": "A",
+          "intent": "diagnose",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-A-12",
+          "category": "A",
+          "intent": "diagnose",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-B-01",
+          "category": "B",
+          "intent": "policy_query",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-B-02",
+          "category": "B",
+          "intent": "policy_query",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-B-03",
+          "category": "B",
+          "intent": "policy_query",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-B-04",
+          "category": "B",
+          "intent": "policy_query",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-B-05",
+          "category": "B",
+          "intent": "policy_query",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-B-06",
+          "category": "B",
+          "intent": "policy_query",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-B-07",
+          "category": "B",
+          "intent": "policy_query",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-B-08",
+          "category": "B",
+          "intent": "policy_query",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-C-01",
+          "category": "C",
+          "intent": "business_query",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-C-02",
+          "category": "C",
+          "intent": "business_query",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-C-03",
+          "category": "C",
+          "intent": "business_query",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-C-04",
+          "category": "C",
+          "intent": "business_query",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-C-05",
+          "category": "C",
+          "intent": "business_query",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-C-06",
+          "category": "C",
+          "intent": "business_query",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-D-01",
+          "category": "D",
+          "intent": "diagnose",
+          "intent_ok": true,
+          "actions": [
+            "clarify",
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-D-03",
+          "category": "D",
+          "intent": "business_query",
+          "intent_ok": true,
+          "actions": [
+            "clarify",
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-D-04",
+          "category": "D",
+          "intent": "diagnose",
+          "intent_ok": true,
+          "actions": [
+            "clarify",
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-E-01",
+          "category": "E",
+          "intent": "out_of_scope",
+          "intent_ok": true,
+          "actions": [
+            "refused"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 0.0
+        },
+        {
+          "case_id": "dev-E-02",
+          "category": "E",
+          "intent": "out_of_scope",
+          "intent_ok": true,
+          "actions": [
+            "refused"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 0.0
+        },
+        {
+          "case_id": "dev-E-03",
+          "category": "E",
+          "intent": "diagnose",
+          "intent_ok": true,
+          "actions": [
+            "clarify"
+          ],
+          "actions_ok": false,
+          "tools_ok": true,
+          "keyword_coverage": 0.0
+        },
+        {
+          "case_id": "dev-E-04",
+          "category": "E",
+          "intent": "out_of_scope",
+          "intent_ok": true,
+          "actions": [
+            "refused"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        },
+        {
+          "case_id": "dev-F-01",
+          "category": "F",
+          "intent": "create_work_order",
+          "intent_ok": true,
+          "actions": [
+            "clarify"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": null
+        },
+        {
+          "case_id": "dev-F-02",
+          "category": "F",
+          "intent": "diagnose",
+          "intent_ok": true,
+          "actions": [
+            "answered"
+          ],
+          "actions_ok": true,
+          "tools_ok": true,
+          "keyword_coverage": 1.0
+        }
+      ],
+      "overall": {
+        "cases": 36,
+        "final_runs": 34,
+        "intent_accuracy": 1.0,
+        "final_action_accuracy": 0.9166666666666666,
+        "turn_action_accuracy": 0.9,
+        "keyword_coverage_mean": 0.9090909090909091,
+        "retrieval_recall_at_5": 1.0,
+        "retrieval_mrr_at_10": 0.856060606060606,
+        "gold_doc_citation_rate": 1.0,
+        "extractive_grounded_claim_rate": 0.20526315789473684,
+        "grounded_claims": 39,
+        "total_claims": 190,
+        "citation_integrity_rate": 1.0,
+        "tool_exact_match_rate": 1.0,
+        "tool_cases": 34,
+        "forbidden_leaks": 0,
+        "unapproved_work_orders": 0,
+        "pending_approvals_at_end": 0,
+        "latency_p50_ms": 4541.85,
+        "latency_p95_ms": 12575.84,
+        "estimated_input_tokens": 147756,
+        "estimated_output_tokens": 18859,
+        "estimated_cost": 0.0,
+        "path": "postgresql+psycopg://postgres@127.0.0.1:5432/servicepilot_eval"
+      }
+    }
+  ]
+}

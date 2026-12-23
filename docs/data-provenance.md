@@ -40,3 +40,11 @@ ServicePilot 的全部原始文档、设备、门店、用户、工单、保修�
 2. 去标识化；敏感字段/密钥不入库/不入 trace。
 3. 人工复核 gold 标签；合成评测与真实数据评测分开报告。
 4. 只写演示/沙箱环境；实际业务写操作需要生产级权限、审计、回滚与 SLA。
+
+## v2 新增运行时与第三方边界
+
+- **知识库与业务数据仍是原 v1 全合成数据**，46 docs / 152 chunks / 4 用户 / 6 门店 / 36 设备 / 24 工单，没有因接入真实模型而改为真实企业数据。
+- **真实 DeepSeek API**：仅发送合成问题、合成证据片段、合成工具结果、结构化提示词给用户指定的 `https://api.deepseek.com/v1` 的 `deepseek-flash`；会消耗用户提供的 API 额度，真实 usage tokens/延迟写入评测与 trace。没有把真实公司资料/客户个人信息发给模型。Key 仅 `.env`，不写库/日志/报告/截图。
+- **真实 PostgreSQL 运行时**：本机 PGlite/PostgreSQL 19 WASM + pgvector 扩展；数据库文件在 gitignored `.runtime/pglite-data`。本地 sidecar 由 `@electric-sql/pglite 0.6.4`、`pglite-socket 0.3.5`、`pglite-pgvector 0.2.0` 及 Node 运行时组成；这些包不提交 GitHub。
+- **批准后的工单仍是演示库内的合成 draft 记录**，不派单、不发短信、不接 CRM/企微/真实客户；真实模型仅生成回答/工具规划/提案，**没有写操作工具**。
+- **报告区分**：v1.0 离线报告是规则引擎回归；v2.0 real 报告是真实模型+真实 tokens 的端到端运行，但评分仍为规则代理。两者都不是对海康或其他真实企业效果的声明。

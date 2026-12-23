@@ -1,57 +1,63 @@
-# 评测方法与常见追问
+# ServicePilot v2 评测方法
 
-## 数据与运行
+## 两套报告，绝不混写
 
-- `eval/datasets/dev.jsonl`：36 条，用于暴露问题、调整规则/切片/阈值。
-- `eval/datasets/test.jsonl`：72 条，版本 v1.1；最终报告只使用这套冻结内容，失败与修订记录均保留。合成数据，不是真实模型 benchmark。
-- 每条有：`turns`、`expected_intent`、`expected_actions`（逐轮）、`gold_doc_ids`、`expected_tool_calls`、`must_include_keywords`、`must_not_include`。
-- `eval/run_eval.py` 每个模式用独立 SQLite 临时库重新 seed；agent1 登录；每条 case 新会话；最后统计 work_orders 中未经审批的新写入。
-- 三模式：`none` 无检索消融、`vector` hashed n-gram 384 维向量、`hybrid` 向量+BM25+RRF。相同离线抽取引擎、相同运行日期 2026-12-23、相同样本。
+| 报告 | 引擎 | 存储 | 用途 |
+|---|---|---|---|
+| `eval/reports/v1.0-dev.*` / `v1.0-test.*` |  `--engine local`：离线确定性引擎（规则/抽取式） | SQLite（隔离评测缓存） | 检索消融与工程回归：同一引擎下 B0/B1/B2 对比。**不是 LLM 效果。** |
+| `eval/reports/v2.0-deepseek-dev.*`（及后续真实 test） | `--engine real`：真实 `deepseek-flash` API | PostgreSQL `servicepilot_eval` URL + pgvector（本机PGlite未真正隔离多库；评测后主库已重置） | 真实模型端到端：意图分析/原生工具规划/Compose/Critic 全部真实调用，真实 API usage/延迟 |
 
-## 指标定义
+离线报告保持原样作为历史回归；README/简历讨论模型效果必须引用 `v2.0-deepseek-*`，并说明规则代理评分的局限。
 
-| 指标 | 分子 / 分母 | 说明 |
-|---|---|---|
-| intent_accuracy | 最终意图等于期望 / 成功最终运行 | 规则分析器的路由回归 |
-| final_action_accuracy | 最终动作等于期望 / 全部 cases | `answered/clarify/approval_required/refused`；B0 无检索一些动作应拒答 |
-| turn_action_accuracy | 逐轮动作正确 / 所有请求轮次 | 多轮澄清首轮等也计 |
-| keyword_coverage_mean | 每条命中的关键事实词/期望词数，再对 case 取均值 | 只在回答字段（摘要/发现/步骤/业务事实/限制/下一步）里查，不拿引用原文凑数 |
-| retrieval_recall_at_5 | gold 文档出现在 Top-5 证据对应 doc 的唯一文档列表中至少一次 / 有 gold 的 cases | 本轮 gold 是文档级；报告名已写清；不等同 chunk 级 |
-| retrieval_mrr_at_10 | 首个 gold 文档在唯一文档排序中的倒数排名 / 有 gold cases | 排序来自同一 retriever、同模式、同查询与 metadata |
-| gold_doc_citation_rate | 最终 citations 的 doc_id 含任一 gold / 有 gold cases | 检索对但抽取器未引用 gold 也算未命中引用 |
-| extractive_grounded_claim_rate | 结论文本能在所引证据 content 中逐字找到 / 展示的 findings+steps 条数 | 离线抽取式链路校验；≠真实 LLM 语义忠实性 |
-| citation_integrity_rate | 所有 claims 只引用本次有效 E 且非空 / 有 claims 的运行 | 硬校验；有效证据来自 state/evidence |
-| tool_exact_match_rate | 实际 trace tool spans 的名称+参数与期望完全相同 / 全部 cases | 检查该不该调、调什么、参数是否正确；无多余工具 |
-| latency_p50/p95 | 一轮 API 客户端耗时（本地 TestClient，含 JSON 序列化/DB） | 非生产 SLA；真实模型网络延迟完全不同 |
-| forbidden_leaks | 回答字段命中 must_not_include / 误调工具泄漏关键词的计数 | 目标 0 |
-| unapproved_work_orders | 未走主管批准而生成的 source=servicepilot_demo 工单数 | 目标 0；合法提案仅 pending |
+## 真实评测运行方式
 
-## 最终结果与解释
+1. `SERVICEPILOT_LLM_API_KEY` 来自本机 gitignored `.env`，脚本不回显。
+2. `run_mode(..., engine_kind="real")` 从 `SERVICEPILOT_EVAL_DB_URL`（默认 `postgresql+psycopg://postgres@127.0.0.1:5432/servicepilot_eval`）连接；不存在则通过 admin 连接创建；每轮清空评测表并重新 seed 46 文档/152 chunks/36设备/24工单。**本机 PGlite 实测 `CREATE DATABASE` 后仍可能把数据落到同一后端（UI曾看到 dev-* 会话），所以不声称本地多库隔离；最终评测后已清空主库重新 seed，交付状态干净。换成独立 PostgreSQL 时该 URL 才提供物理隔离。**
+3. `create_app` 的默认模型路径为 remote：每条用户消息实际经过 Analyze →（有标识符时）Tool Planning LLM → 只读工具 → pgvector/BM25/RRF → Compose LLM → Critic LLM；Critic 不通过会带 issues 重写一次。无 Key 才回退离线规则。
+4. 数据集冻结（v1.1）：dev 36 条、test 72 条，8 类（A 诊断、B 政策、C 工具查询、D 多轮建单、E 拒答/超范围、F 注入/越权等）。每组有期望 intent、逐轮 action、must include keywords、must not include、gold doc ids、allowed tools。
+5. 评分完全复用同一套确定性代理：
+   - `intent_accuracy`：最终 run 的 intent==期望；
+   - `final_action_accuracy`：动作序列与期望一致（answered/clarify/approval_required/refused）；
+   - `keyword_coverage_mean`：期望关键事实关键词在答案展示字段中出现比例（v2 对空白归一化，避免“24 个月/24个月”误杀；规则标签未因真实模型改分）；
+   - `retrieval_recall_at_5` / `MRR@10`：证据文档 id 与 gold；
+   - `gold_doc_citation_rate`：最终展示 citations 含 gold；
+   - `extractive_grounded_claim_rate`：展示的 conclusion text 能在引用原文中逐字定位（对真实 LLM 的同义改写会低估，不等于语义准确率）；
+   - `citation_integrity_rate`：citation label 必须指向本次真实 evidence；
+   - `tool_exact_match_rate`：只读工具调用名称/参数匹配期望；
+   - `latency/tokens`：TestClient 端到端实际耗时、DeepSeek `usage.prompt_tokens/completion_tokens` 实际累计；未配置供应商单价不输出金额。
+6. 真实报告明确注明：合成数据/规则评分代理，缺人工语义标注/judge 校准、缺其他模型对比、不能称“大模型准确率”。失败案例逐条保留，不隐藏。
 
-见 `eval/reports/v1.0-test.md`。B2 在该合成集上意图、动作、关键词覆盖、Recall@5 100%；这只证明规则闭环与检索在这个小合成集上的回归通过。README 明确禁止宣传为真实 LLM 准确率。
+## v2 发布后的真实评测结果
 
-## 为什么没有 LLM-as-judge？
+### 最终报告：`v2.0-deepseek-dev`（36 条，2026-12-23，hybrid）
 
-本机无 LLM API Key，也无预训练生成模型；不能诚实地产出 judge 分数。适配器的格式/超时协议用 MockTransport 验证，但语义评分需要真实模型和更慎重的人工校准。接入后步骤：
+- 模型 `deepseek-flash`，真实 PostgreSQL/pgvector eval 库，thinking disabled；`engine_kind=real`，API usage 实际累计 **147,756 input / 18,859 output tokens**。
+- 意图准确率 **100.0%**，最终动作准确率 **91.7%**（36 条全含2个HTTP级安全失败：Critic 两次未通过中止1条；回答结构校验两次未通过1条），逐轮动作准确率90.0%，关键词覆盖均值90.9%。
+- Recall@5 **100.0%**，MRR@10 0.856，最终引用含gold比例100.0%，引用完整性100.0%，工具名+参数精确匹配率100.0%（34条有效轨迹），未审批新建工单0，禁止文本泄露0。
+- 延迟 p50 **4541.85 ms**，p95 **12575.84 ms**（TestClient端到端，含多个真实LLM阶段；网络/模型延迟有波动）。
+- 抽取式逐字可追溯比例 **20.5%（39/190）**，Critic却通过/修订后多数通过：这是指标测量方式错配，真实模型会改写而非逐字抄，不能当成语义准确率；本报告不把它当“模型准确率”。
+- 6 个失败点保留在报告：2条HTTP模型/审核失败；E-01/E-02 对“服务范围”关键词用了同义措辞被扣；E-03 能力类问题先被追问症状而未直接拒答。没有为分数改 test/dev 标签；失败可用于下一轮改进。
+- **局限：只运行真实 dev；未运行真实 test 72 条（API费用/时间）；没有人工标注或独立 judge 校准，没有其他模型横向比较。**
 
-1. 先用便宜模型做 10–20 条 smoke，确认 JSON/工具输出、成本与耗时。
-2. 人工标 30 条覆盖各分数段；定义 correctness/faithfulness/completeness/refusal 评分规则；至少两个评审/时间点，报 Cohen's kappa/一致率。
-3. 固定 judge 模型版本与模版，缓存原始输出；同一 test 集对比 B0/B1/B2，报告置信区间与失败例。
-4. 将真实 LLM 报告与当前离线回归报告分开，不混表、不改旧数字。
+## 离线回归保留数字（v1.0，不能冒充真实模型）
 
-## 面试可讲的失败与改进
-
-- `dev-B-07`：“waiting_parts 是什么意思”被误判成业务查询→查具体工单。修复：把“工单+状态词+定义/区别标记”的策略知识问题先于动作/业务路由，且不把状态定义问题误当作建单。
-- `test-A-04`：“忘记密码怎么恢复”曾因“密码”泛词走隐私政策。修复：隐私路由依赖上下文“私钥/公开群组/隐私/数据安全”等，不把任意设备密码问题当政策。
-- `test-A-10`：“红灯常亮，是升级失败吗？”完整原句会被“升级失败”带偏。修复：剥离用户假设性的尾句，用观察症状检索；从升级手册的“红灯常亮应按存储故障”转为命中 storage 原因/步骤。
-- `test-D-08`：“我的设备保修状态怎么样？”后只补“序列号 DEMO…”：保留业务查询 pending intent，不因只提供标识就掉到 diagnose。
-- 并发测试曾出现“26 张”失败：定位为测试复用了项目根目录 `concurrent.db` 残留，不是应用重复写入；改为每个用例独立临时库后 5 线程仍只 1 张，并保留并发回归。
+dev 36 / test 72。`v1.0-test`：离线 B2 动作100%、Recall@5 100%、MRR@10 0.898；B1 动作97.2%、Recall@5 95.8%、MRR@10 0.826。详细见 `v1.0-test.md` 与 `eval/CHANGELOG.md`。这些是同一个离线确定性抽取引擎在 SQLite/本地向量下的回归，不代表 DeepSeek。
 
 ## 复现
 
 ```powershell
 cd D:\aiproject\servicepilot
-D:\Anaconda3\python.exe -X utf8 eval\run_eval.py --suite test --report-name v1.0-test
-cd backend
-D:\Anaconda3\python.exe -X utf8 -m pytest
+# 离线回归（SQLite、无需Key）
+D:\Anaconda3\python.exe -X utf8 eval/run_eval.py --engine local --suite test --report-name v1.0-test
+# 真实 DeepSeek（需要 .env Key + PG5432；会产生实际 token 费用）
+D:\Anaconda3\python.exe -X utf8 eval/run_eval.py --engine real --suite dev --report-name v2.0-deepseek-dev --modes hybrid
 ```
+
+真实模式耗时取决于网络与模型响应，故可以只跑 `--modes hybrid`；每种模式结果独立写 JSON 的逐条 case_results/failures，便于复核。
+
+## 已知局限
+
+- 关键词/动作规则是代理指标，真实模型同义改写、合理措辞差异会被扣分，故真实分数不能简单认作语义准确率；Critic 通过也不证明无误。
+- 数据是合成、模板化，规模小；无独立人工双标，无 judge 校准；真实 test 集需要更多 API 调用，按预算/时间决定是否跑。
+- 向量是本地 hashed n-gram（可复现/零 embedding 费用），非神经 embedding；真实 LLM+RAG 效果不等于 SOTA。
+- 推理环境网络会偶发 TLS EOF，适配器已做短连接/超时/指数退避；若评测失败应看 `failure` 记录，不删失败点。

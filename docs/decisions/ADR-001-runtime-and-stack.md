@@ -1,6 +1,7 @@
-# ADR-001：离线优先的运行时与技术栈
+# ADR-001：离线优先的运行时与技术栈（v1 历史方案，数据库/生成部分已被 ADR-003 取代）
 
 - 状态：已采纳
+- **v2 更新（2026-12-23）**：用户提供了真实 DeepSeek API 与 GitHub 仓库并要求企业级升级。SQLite/离线确定性引擎已降级为自动化测试/无 Key 回退；默认生产路径已迁移至真实 PostgreSQL+pgvector 与真实 `deepseek-flash`，详见 [ADR-003](ADR-003-real-llm-postgres-agent.md)。本文保留为 v1 取舍历史记录。
 - 日期：2026-12-23
 - 背景：计划书原推荐 PostgreSQL/pgvector、React/Vite、OpenAI-compatible LLM 与 Docker；交付时本机环境为 Windows + Anaconda Python 3.13.5，**无 Docker、PyPI/npm 出网受限、无 LLM API Key**。用户当天需要可运行、可演示、可写简历的作品。
 
