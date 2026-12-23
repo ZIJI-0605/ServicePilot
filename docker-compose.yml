@@ -1,0 +1,16 @@
+# Optional and UNVERIFIED in the delivery environment (Docker was not installed).
+# First run bootstraps the synthetic DB and index. Set a real random session secret.
+services:
+  servicepilot:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      SERVICEPILOT_SESSION_SECRET: ${SERVICEPILOT_SESSION_SECRET:-change-this-demo-secret-before-sharing}
+      SERVICEPILOT_COOKIE_SECURE: "false"
+      SERVICEPILOT_DB_URL: sqlite:////app/data/runtime/servicepilot.db
+    volumes:
+      - servicepilot_runtime:/app/data/runtime
+    restart: unless-stopped
+volumes:
+  servicepilot_runtime:

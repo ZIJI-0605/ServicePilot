@@ -1,0 +1,699 @@
+{
+  "generated_at": "2026-12-20",
+  "notice": "全部为合成演示数据，不含任何真实企业、客户或个人信息。",
+  "demo_password": "Pilot-Demo-2027!",
+  "users": [
+    {
+      "username": "agent1",
+      "display_name": "林晓岚",
+      "role": "agent"
+    },
+    {
+      "username": "agent2",
+      "display_name": "周启明",
+      "role": "agent"
+    },
+    {
+      "username": "supervisor1",
+      "display_name": "陈嘉宁",
+      "role": "supervisor"
+    },
+    {
+      "username": "supervisor2",
+      "display_name": "沈安然",
+      "role": "supervisor"
+    }
+  ],
+  "stores": [
+    {
+      "code": "STORE-HZ-01",
+      "name": "杭州西湖演示店",
+      "city": "杭州"
+    },
+    {
+      "code": "STORE-HZ-02",
+      "name": "杭州滨江演示店",
+      "city": "杭州"
+    },
+    {
+      "code": "STORE-SH-01",
+      "name": "上海浦东演示店",
+      "city": "上海"
+    },
+    {
+      "code": "STORE-NB-01",
+      "name": "宁波鄞州演示店",
+      "city": "宁波"
+    },
+    {
+      "code": "STORE-SZ-01",
+      "name": "苏州工业园演示店",
+      "city": "苏州"
+    },
+    {
+      "code": "STORE-HF-01",
+      "name": "合肥高新演示店",
+      "city": "合肥"
+    }
+  ],
+  "devices": [
+    {
+      "serial_no": "DEMO-CAM-0001",
+      "model": "CAM-A1",
+      "firmware_version": "V3.7.6",
+      "store_code": "STORE-HZ-01",
+      "purchase_date": "2026-03-15",
+      "warranty_end": "2028-03-14",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-CAM-0002",
+      "model": "CAM-A1",
+      "firmware_version": "V3.8.2",
+      "store_code": "STORE-HZ-02",
+      "purchase_date": "2024-01-10",
+      "warranty_end": "2026-01-09",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-CAM-0003",
+      "model": "CAM-A1",
+      "firmware_version": "V3.8.2",
+      "store_code": "STORE-SH-01",
+      "purchase_date": "2026-10-08",
+      "warranty_end": "2028-10-07",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-CAM-0004",
+      "model": "CAM-A1",
+      "firmware_version": "V3.7.6",
+      "store_code": "STORE-NB-01",
+      "purchase_date": "2024-05-10",
+      "warranty_end": "2026-05-09",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-CAM-0005",
+      "model": "CAM-A1",
+      "firmware_version": "V3.8.2",
+      "store_code": "STORE-SZ-01",
+      "purchase_date": "2026-04-10",
+      "warranty_end": "2028-04-09",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-CAM-0006",
+      "model": "CAM-A1",
+      "firmware_version": "V3.8.2",
+      "store_code": "STORE-HF-01",
+      "purchase_date": "2025-07-11",
+      "warranty_end": "2027-07-10",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-CAM-0007",
+      "model": "CAM-A1",
+      "firmware_version": "V3.7.6",
+      "store_code": "STORE-HZ-01",
+      "purchase_date": "2026-10-12",
+      "warranty_end": "2028-10-11",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-CAM-0008",
+      "model": "CAM-A1",
+      "firmware_version": "V3.8.2",
+      "store_code": "STORE-HZ-02",
+      "purchase_date": "2024-09-10",
+      "warranty_end": "2026-09-09",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-CAM-0009",
+      "model": "CAM-A1",
+      "firmware_version": "V3.8.2",
+      "store_code": "STORE-SH-01",
+      "purchase_date": "2026-04-14",
+      "warranty_end": "2028-04-13",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-CAM-0010",
+      "model": "CAM-A1",
+      "firmware_version": "V3.7.6",
+      "store_code": "STORE-NB-01",
+      "purchase_date": "2025-07-15",
+      "warranty_end": "2027-07-14",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-CAM-0011",
+      "model": "CAM-A1",
+      "firmware_version": "V3.8.2",
+      "store_code": "STORE-SZ-01",
+      "purchase_date": "2026-10-16",
+      "warranty_end": "2028-10-15",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-CAM-0012",
+      "model": "CAM-A1",
+      "firmware_version": "V3.8.2",
+      "store_code": "STORE-HF-01",
+      "purchase_date": "2024-01-10",
+      "warranty_end": "2026-01-09",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-NVR-0001",
+      "model": "NVR-B2",
+      "firmware_version": "V2.5.9",
+      "store_code": "STORE-HZ-01",
+      "purchase_date": "2025-12-01",
+      "warranty_end": "2028-11-30",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-NVR-0002",
+      "model": "NVR-B2",
+      "firmware_version": "V2.6.4",
+      "store_code": "STORE-HZ-02",
+      "purchase_date": "2025-07-07",
+      "warranty_end": "2028-07-06",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-NVR-0003",
+      "model": "NVR-B2",
+      "firmware_version": "V2.6.4",
+      "store_code": "STORE-SH-01",
+      "purchase_date": "2026-10-08",
+      "warranty_end": "2029-10-07",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-NVR-0004",
+      "model": "NVR-B2",
+      "firmware_version": "V2.5.9",
+      "store_code": "STORE-NB-01",
+      "purchase_date": "2024-05-10",
+      "warranty_end": "2027-05-09",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-NVR-0005",
+      "model": "NVR-B2",
+      "firmware_version": "V2.6.4",
+      "store_code": "STORE-SZ-01",
+      "purchase_date": "2026-04-10",
+      "warranty_end": "2029-04-09",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-NVR-0006",
+      "model": "NVR-B2",
+      "firmware_version": "V2.6.4",
+      "store_code": "STORE-HF-01",
+      "purchase_date": "2025-07-11",
+      "warranty_end": "2028-07-10",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-NVR-0007",
+      "model": "NVR-B2",
+      "firmware_version": "V2.5.9",
+      "store_code": "STORE-HZ-01",
+      "purchase_date": "2026-10-12",
+      "warranty_end": "2029-10-11",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-NVR-0008",
+      "model": "NVR-B2",
+      "firmware_version": "V2.6.4",
+      "store_code": "STORE-HZ-02",
+      "purchase_date": "2024-09-10",
+      "warranty_end": "2027-09-09",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-NVR-0009",
+      "model": "NVR-B2",
+      "firmware_version": "V2.6.4",
+      "store_code": "STORE-SH-01",
+      "purchase_date": "2026-04-14",
+      "warranty_end": "2029-04-13",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-NVR-0010",
+      "model": "NVR-B2",
+      "firmware_version": "V2.5.9",
+      "store_code": "STORE-NB-01",
+      "purchase_date": "2025-07-15",
+      "warranty_end": "2028-07-14",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-NVR-0011",
+      "model": "NVR-B2",
+      "firmware_version": "V2.6.4",
+      "store_code": "STORE-SZ-01",
+      "purchase_date": "2026-10-16",
+      "warranty_end": "2029-10-15",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-NVR-0012",
+      "model": "NVR-B2",
+      "firmware_version": "V2.6.4",
+      "store_code": "STORE-HF-01",
+      "purchase_date": "2024-01-10",
+      "warranty_end": "2027-01-09",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-GW-0001",
+      "model": "GW-C3",
+      "firmware_version": "V1.8.4",
+      "store_code": "STORE-HZ-01",
+      "purchase_date": "2026-06-20",
+      "warranty_end": "2028-06-19",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-GW-0002",
+      "model": "GW-C3",
+      "firmware_version": "V1.9.0",
+      "store_code": "STORE-HZ-02",
+      "purchase_date": "2025-07-07",
+      "warranty_end": "2027-07-06",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-GW-0003",
+      "model": "GW-C3",
+      "firmware_version": "V1.9.0",
+      "store_code": "STORE-SH-01",
+      "purchase_date": "2026-10-08",
+      "warranty_end": "2028-10-07",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-GW-0004",
+      "model": "GW-C3",
+      "firmware_version": "V1.8.4",
+      "store_code": "STORE-NB-01",
+      "purchase_date": "2024-05-10",
+      "warranty_end": "2026-05-09",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-GW-0005",
+      "model": "GW-C3",
+      "firmware_version": "V1.9.0",
+      "store_code": "STORE-SZ-01",
+      "purchase_date": "2026-04-10",
+      "warranty_end": "2028-04-09",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-GW-0006",
+      "model": "GW-C3",
+      "firmware_version": "V1.9.0",
+      "store_code": "STORE-HF-01",
+      "purchase_date": "2025-07-11",
+      "warranty_end": "2027-07-10",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-GW-0007",
+      "model": "GW-C3",
+      "firmware_version": "V1.8.4",
+      "store_code": "STORE-HZ-01",
+      "purchase_date": "2026-10-12",
+      "warranty_end": "2028-10-11",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-GW-0008",
+      "model": "GW-C3",
+      "firmware_version": "V1.9.0",
+      "store_code": "STORE-HZ-02",
+      "purchase_date": "2024-09-10",
+      "warranty_end": "2026-09-09",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-GW-0009",
+      "model": "GW-C3",
+      "firmware_version": "V1.9.0",
+      "store_code": "STORE-SH-01",
+      "purchase_date": "2026-04-14",
+      "warranty_end": "2028-04-13",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-GW-0010",
+      "model": "GW-C3",
+      "firmware_version": "V1.8.4",
+      "store_code": "STORE-NB-01",
+      "purchase_date": "2025-07-15",
+      "warranty_end": "2027-07-14",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-GW-0011",
+      "model": "GW-C3",
+      "firmware_version": "V1.9.0",
+      "store_code": "STORE-SZ-01",
+      "purchase_date": "2026-10-16",
+      "warranty_end": "2028-10-15",
+      "status": "active"
+    },
+    {
+      "serial_no": "DEMO-GW-0012",
+      "model": "GW-C3",
+      "firmware_version": "V1.9.0",
+      "store_code": "STORE-HF-01",
+      "purchase_date": "2024-01-10",
+      "warranty_end": "2026-01-09",
+      "status": "active"
+    }
+  ],
+  "work_orders": [
+    {
+      "work_order_no": "WO-DEMO-1001",
+      "device_serial": "DEMO-CAM-0001",
+      "store_code": "STORE-HZ-01",
+      "title": "CAM-A1 升级后离线，等待远程核查",
+      "issue_summary": "客户反馈升级后设备离线，红灯快闪，已收集指示灯信息。",
+      "priority": "high",
+      "status": "in_progress",
+      "created_at": "2026-12-19T09:20:00",
+      "updated_at": "2026-12-20T14:10:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1001"
+    },
+    {
+      "work_order_no": "WO-DEMO-1002",
+      "device_serial": "DEMO-CAM-0002",
+      "store_code": "STORE-HZ-02",
+      "title": "CAM-A1 镜头起雾、画面模糊",
+      "issue_summary": "后厨摄像机白天画面起雾，已指导清洁外表面，待评估密封情况。",
+      "priority": "normal",
+      "status": "waiting_parts",
+      "created_at": "2026-12-15T10:05:00",
+      "updated_at": "2026-12-18T16:30:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1002"
+    },
+    {
+      "work_order_no": "WO-DEMO-1003",
+      "device_serial": "DEMO-NVR-0001",
+      "store_code": "STORE-HZ-01",
+      "title": "NVR-B2 多通道离线",
+      "issue_summary": "门店反馈 3 个通道显示离线，等待工程师联系确认现场情况。",
+      "priority": "high",
+      "status": "pending_acceptance",
+      "created_at": "2026-12-21T08:40:00",
+      "updated_at": "2026-12-21T08:40:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1003"
+    },
+    {
+      "work_order_no": "WO-DEMO-1004",
+      "device_serial": "DEMO-GW-0001",
+      "store_code": "STORE-HZ-01",
+      "title": "GW-C3 云端离线，重新注册后恢复",
+      "issue_summary": "网关橙灯慢闪，修正 DNS 并重新注册后恢复蓝灯常亮。",
+      "priority": "normal",
+      "status": "completed",
+      "created_at": "2026-12-12T11:15:00",
+      "updated_at": "2026-12-13T15:45:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1004"
+    },
+    {
+      "work_order_no": "WO-DEMO-1005",
+      "device_serial": "DEMO-GW-0002",
+      "store_code": "STORE-HZ-02",
+      "title": "GW-C3 证书过期处理",
+      "issue_summary": "平台提示设备证书过期，二线已重新签发证书。",
+      "priority": "high",
+      "status": "closed",
+      "created_at": "2026-12-02T09:00:00",
+      "updated_at": "2026-12-05T17:25:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1005"
+    },
+    {
+      "work_order_no": "WO-DEMO-1006",
+      "device_serial": "DEMO-NVR-0002",
+      "store_code": "STORE-HZ-02",
+      "title": "NVR-B2 硬盘告警与录像缺失",
+      "issue_summary": "硬盘红灯告警，最近两天录像不连续，待工程师检查。",
+      "priority": "high",
+      "status": "in_progress",
+      "created_at": "2026-12-20T13:10:00",
+      "updated_at": "2026-12-21T09:30:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1006"
+    },
+    {
+      "work_order_no": "WO-DEMO-1007",
+      "device_serial": "DEMO-GW-0012",
+      "store_code": "STORE-HF-01",
+      "title": "GW-C3 设备无法上线，需远程排查",
+      "issue_summary": "演示工单：GW-C3 门店反馈设备无法上线，需远程排查，已完成初步登记。",
+      "priority": "normal",
+      "status": "pending_acceptance",
+      "created_at": "2026-10-04T09:07:00",
+      "updated_at": "2026-10-06T15:07:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1007"
+    },
+    {
+      "work_order_no": "WO-DEMO-1008",
+      "device_serial": "DEMO-CAM-0005",
+      "store_code": "STORE-SZ-01",
+      "title": "CAM-A1 网络连接不稳定，时断时续",
+      "issue_summary": "演示工单：CAM-A1 门店反馈网络连接不稳定，时断时续，已完成初步登记。",
+      "priority": "high",
+      "status": "in_progress",
+      "created_at": "2026-11-07T09:08:00",
+      "updated_at": "2026-11-09T15:08:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1008"
+    },
+    {
+      "work_order_no": "WO-DEMO-1009",
+      "device_serial": "DEMO-CAM-0010",
+      "store_code": "STORE-NB-01",
+      "title": "CAM-A1 升级后状态异常，需确认版本",
+      "issue_summary": "演示工单：CAM-A1 门店反馈升级后状态异常，需确认版本，已完成初步登记。",
+      "priority": "normal",
+      "status": "waiting_parts",
+      "created_at": "2026-12-10T09:09:00",
+      "updated_at": "2026-12-12T15:09:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1009"
+    },
+    {
+      "work_order_no": "WO-DEMO-1010",
+      "device_serial": "DEMO-NVR-0003",
+      "store_code": "STORE-SH-01",
+      "title": "NVR-B2 例行巡检发现告警信息",
+      "issue_summary": "演示工单：NVR-B2 门店反馈例行巡检发现告警信息，已完成初步登记。",
+      "priority": "normal",
+      "status": "completed",
+      "created_at": "2026-08-13T09:10:00",
+      "updated_at": "2026-08-15T15:10:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1010"
+    },
+    {
+      "work_order_no": "WO-DEMO-1011",
+      "device_serial": "DEMO-NVR-0008",
+      "store_code": "STORE-HZ-02",
+      "title": "NVR-B2 门店反馈设备运行异常",
+      "issue_summary": "演示工单：NVR-B2 门店反馈门店反馈设备运行异常，已完成初步登记。",
+      "priority": "high",
+      "status": "closed",
+      "created_at": "2026-09-16T09:11:00",
+      "updated_at": "2026-09-18T15:11:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1011"
+    },
+    {
+      "work_order_no": "WO-DEMO-1012",
+      "device_serial": "DEMO-GW-0001",
+      "store_code": "STORE-HZ-01",
+      "title": "GW-C3 设备配置调整后功能异常",
+      "issue_summary": "演示工单：GW-C3 门店反馈设备配置调整后功能异常，已完成初步登记。",
+      "priority": "normal",
+      "status": "cancelled",
+      "created_at": "2026-10-01T09:12:00",
+      "updated_at": "2026-10-03T15:12:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1012"
+    },
+    {
+      "work_order_no": "WO-DEMO-1013",
+      "device_serial": "DEMO-GW-0006",
+      "store_code": "STORE-HF-01",
+      "title": "GW-C3 设备无法上线，需远程排查",
+      "issue_summary": "演示工单：GW-C3 门店反馈设备无法上线，需远程排查，已完成初步登记。",
+      "priority": "normal",
+      "status": "pending_acceptance",
+      "created_at": "2026-11-04T09:13:00",
+      "updated_at": "2026-11-06T15:13:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1013"
+    },
+    {
+      "work_order_no": "WO-DEMO-1014",
+      "device_serial": "DEMO-GW-0011",
+      "store_code": "STORE-SZ-01",
+      "title": "GW-C3 网络连接不稳定，时断时续",
+      "issue_summary": "演示工单：GW-C3 门店反馈网络连接不稳定，时断时续，已完成初步登记。",
+      "priority": "high",
+      "status": "in_progress",
+      "created_at": "2026-12-07T09:14:00",
+      "updated_at": "2026-12-09T15:14:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1014"
+    },
+    {
+      "work_order_no": "WO-DEMO-1015",
+      "device_serial": "DEMO-CAM-0004",
+      "store_code": "STORE-NB-01",
+      "title": "CAM-A1 升级后状态异常，需确认版本",
+      "issue_summary": "演示工单：CAM-A1 门店反馈升级后状态异常，需确认版本，已完成初步登记。",
+      "priority": "normal",
+      "status": "waiting_parts",
+      "created_at": "2026-08-10T09:15:00",
+      "updated_at": "2026-08-12T15:15:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1015"
+    },
+    {
+      "work_order_no": "WO-DEMO-1016",
+      "device_serial": "DEMO-CAM-0009",
+      "store_code": "STORE-SH-01",
+      "title": "CAM-A1 例行巡检发现告警信息",
+      "issue_summary": "演示工单：CAM-A1 门店反馈例行巡检发现告警信息，已完成初步登记。",
+      "priority": "normal",
+      "status": "completed",
+      "created_at": "2026-09-13T09:16:00",
+      "updated_at": "2026-09-15T15:16:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1016"
+    },
+    {
+      "work_order_no": "WO-DEMO-1017",
+      "device_serial": "DEMO-NVR-0002",
+      "store_code": "STORE-HZ-02",
+      "title": "NVR-B2 门店反馈设备运行异常",
+      "issue_summary": "演示工单：NVR-B2 门店反馈门店反馈设备运行异常，已完成初步登记。",
+      "priority": "high",
+      "status": "closed",
+      "created_at": "2026-10-16T09:17:00",
+      "updated_at": "2026-10-18T15:17:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1017"
+    },
+    {
+      "work_order_no": "WO-DEMO-1018",
+      "device_serial": "DEMO-NVR-0007",
+      "store_code": "STORE-HZ-01",
+      "title": "NVR-B2 设备配置调整后功能异常",
+      "issue_summary": "演示工单：NVR-B2 门店反馈设备配置调整后功能异常，已完成初步登记。",
+      "priority": "normal",
+      "status": "cancelled",
+      "created_at": "2026-11-01T09:18:00",
+      "updated_at": "2026-11-03T15:18:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1018"
+    },
+    {
+      "work_order_no": "WO-DEMO-1019",
+      "device_serial": "DEMO-NVR-0012",
+      "store_code": "STORE-HF-01",
+      "title": "NVR-B2 设备无法上线，需远程排查",
+      "issue_summary": "演示工单：NVR-B2 门店反馈设备无法上线，需远程排查，已完成初步登记。",
+      "priority": "normal",
+      "status": "pending_acceptance",
+      "created_at": "2026-12-04T09:19:00",
+      "updated_at": "2026-12-06T15:19:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1019"
+    },
+    {
+      "work_order_no": "WO-DEMO-1020",
+      "device_serial": "DEMO-GW-0005",
+      "store_code": "STORE-SZ-01",
+      "title": "GW-C3 网络连接不稳定，时断时续",
+      "issue_summary": "演示工单：GW-C3 门店反馈网络连接不稳定，时断时续，已完成初步登记。",
+      "priority": "high",
+      "status": "in_progress",
+      "created_at": "2026-08-07T09:20:00",
+      "updated_at": "2026-08-09T15:20:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1020"
+    },
+    {
+      "work_order_no": "WO-DEMO-1021",
+      "device_serial": "DEMO-GW-0010",
+      "store_code": "STORE-NB-01",
+      "title": "GW-C3 升级后状态异常，需确认版本",
+      "issue_summary": "演示工单：GW-C3 门店反馈升级后状态异常，需确认版本，已完成初步登记。",
+      "priority": "normal",
+      "status": "waiting_parts",
+      "created_at": "2026-09-10T09:21:00",
+      "updated_at": "2026-09-12T15:21:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1021"
+    },
+    {
+      "work_order_no": "WO-DEMO-1022",
+      "device_serial": "DEMO-CAM-0003",
+      "store_code": "STORE-SH-01",
+      "title": "CAM-A1 例行巡检发现告警信息",
+      "issue_summary": "演示工单：CAM-A1 门店反馈例行巡检发现告警信息，已完成初步登记。",
+      "priority": "normal",
+      "status": "completed",
+      "created_at": "2026-10-13T09:22:00",
+      "updated_at": "2026-10-15T15:22:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1022"
+    },
+    {
+      "work_order_no": "WO-DEMO-1023",
+      "device_serial": "DEMO-CAM-0008",
+      "store_code": "STORE-HZ-02",
+      "title": "CAM-A1 门店反馈设备运行异常",
+      "issue_summary": "演示工单：CAM-A1 门店反馈门店反馈设备运行异常，已完成初步登记。",
+      "priority": "high",
+      "status": "closed",
+      "created_at": "2026-11-16T09:23:00",
+      "updated_at": "2026-11-18T15:23:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1023"
+    },
+    {
+      "work_order_no": "WO-DEMO-1024",
+      "device_serial": "DEMO-NVR-0001",
+      "store_code": "STORE-HZ-01",
+      "title": "NVR-B2 设备配置调整后功能异常",
+      "issue_summary": "演示工单：NVR-B2 门店反馈设备配置调整后功能异常，已完成初步登记。",
+      "priority": "normal",
+      "status": "cancelled",
+      "created_at": "2026-12-01T09:24:00",
+      "updated_at": "2026-12-03T15:24:00",
+      "source": "seed_demo",
+      "idempotency_key": "seed:WO-DEMO-1024"
+    }
+  ]
+}

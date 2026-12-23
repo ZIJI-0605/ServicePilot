@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ServicePilot：面向设备售后的可追溯智能工单助手。全合成数据演示。">
+  <title>ServicePilot · 售后智能工单助手</title>
+  <link rel="icon" href="/favicon.ico" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <!-- ───────────── Login ───────────── -->
+  <section id="login-view" class="login-shell hidden" aria-labelledby="login-heading">
+    <div class="login-story">
+      <div class="login-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40"><path d="M20 4c2.3 9.2 6.8 13.7 16 16-9.2 2.3-13.7 6.8-16 16-2.3-9.2-6.8-13.7-16-16 9.2-2.3 13.7-6.8 16-16Z"/></svg>
+        </span>
+        <span>ServicePilot</span>
+      </div>
+      <div class="login-copy">
+        <p class="eyebrow light">AI AFTER-SALES COPILOT</p>
+        <h1 id="login-heading">让每一次售后判断，<br><em>都有据可查。</em></h1>
+        <p class="login-lead">把设备手册、售后政策与业务数据，汇成一条可追溯、可审批的工单辅助链路。</p>
+      </div>
+      <div class="login-features">
+        <div class="feature-line">
+          <span class="feature-icon">01</span>
+          <div><strong>回答有出处</strong><span>每条诊断建议都标到原文段落，点击即可核对。</span></div>
+        </div>
+        <div class="feature-line">
+          <span class="feature-icon">02</span>
+          <div><strong>写入有人管</strong><span>模型只提提案，主管批准后服务端才创建草稿工单。</span></div>
+        </div>
+        <div class="feature-line">
+          <span class="feature-icon">03</span>
+          <div><strong>过程看得见</strong><span>检索、工具调用、校验与耗时，全链路可回看。</span></div>
+        </div>
+      </div>
+      <div class="login-orbit" aria-hidden="true">
+        <div class="orbit-card orbit-a"><b>证据</b><span>手册 · 政策 · 案例</span></div>
+        <div class="orbit-line"></div>
+        <div class="orbit-card orbit-b"><b>判断</b><span>引用校验后的建议</span></div>
+        <div class="orbit-line"></div>
+        <div class="orbit-card orbit-c"><b>行动</b><span>草稿工单 · 可审计</span></div>
+      </div>
+      <p class="login-foot">个人作品演示 · 所有设备、用户、工单与政策均为合成数据</p>
+    </div>
+
+    <div class="login-panel">
+      <div class="login-card">
+        <div class="login-card-head">
+          <span class="tiny-tag">演示环境</span>
+          <h2>欢迎回来</h2>
+          <p>选择一个演示身份，立即体验售后闭环。</p>
+        </div>
+        <div class="quick-accounts">
+          <button class="account-chip" type="button" data-quick-login="agent1">
+            <span class="avatar avatar-agent">林</span>
+            <span class="account-meta"><strong>林晓岚</strong><small>售后坐席 · agent1</small></span>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>
+          </button>
+          <button class="account-chip" type="button" data-quick-login="supervisor1">
+            <span class="avatar avatar-sup">陈</span>
+            <span class="account-meta"><strong>陈嘉宁</strong><small>售后主管 · supervisor1</small></span>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>
+          </button>
+        </div>
+        <div class="divider"><span>或使用账号登录</span></div>
+        <form id="login-form" autocomplete="on">
+          <label class="field-label" for="login-username">账号</label>
+          <input id="login-username" class="text-input" name="username" type="text" autocomplete="username" placeholder="例如 agent1" required>
+          <label class="field-label" for="login-password">密码</label>
+          <input id="login-password" class="text-input" name="password" type="password" autocomplete="current-password" placeholder="演示密码" required>
+          <p id="login-error" class="form-error hidden" role="alert"></p>
+          <button id="login-submit" class="primary-button wide" type="submit">进入工作台 <span>→</span></button>
+        </form>
+        <div class="login-note">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8 16 5v4.5c0 3.7-2.4 6.4-6 7.7-3.6-1.3-6-4-6-7.7V5l6-2.2Z"/><path d="m7.2 10 1.9 1.9 3.7-4"/></svg>
+          <span>演示密码统一为 <code>Pilot-Demo-2027!</code>。全部数据为合成数据，不会写入任何真实业务系统。</span>
+        </div>
+      </div>
+      <p class="login-tech">RAG · 受控 Agent 工作流 · 人工审批 · 幂等写入</p>
+    </div>
+  </section>
+
+  <!-- ───────────── App ───────────── -->
+  <div id="app-view" class="app-shell hidden">
+    <div id="sidebar-scrim" class="sidebar-scrim"></div>
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <a class="sidebar-brand" href="#" id="brand-home" aria-label="ServicePilot 首页">
+          <span class="brand-mark small" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><path d="M20 4c2.3 9.2 6.8 13.7 16 16-9.2 2.3-13.7 6.8-16 16-2.3-9.2-6.8-13.7-16-16 9.2-2.3 13.7-6.8 16-16Z"/></svg>
+          </span>
+          <span class="brand-copy"><strong>ServicePilot</strong><small>售后智能工单助手</small></span>
+        </a>
+        <button id="new-chat-btn" class="new-chat-btn" type="button">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+          新建对话
+        </button>
+      </div>
+      <nav class="sidebar-nav" aria-label="主导航">
+        <button id="nav-chat" class="nav-item active" type="button">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5A2 2 0 0 1 5.5 3.5h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3h-.5a2 2 0 0 1-1-3.7V5.5Z"/></svg>
+          对话工作台
+        </button>
+        <button id="nav-approvals" class="nav-item hidden" type="button">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3.5h12v13H4zM7 7h6M7 10h6M7 13h3"/></svg>
+          审批中心
+          <span id="approval-badge" class="nav-badge hidden">0</span>
+        </button>
+      </nav>
+      <div class="sidebar-section-label"><span>最近会话</span><span id="conversation-count">0</span></div>
+      <div id="conversation-list" class="conversation-list" role="list"></div>
+      <div class="sidebar-bottom">
+        <div id="engine-badge" class="engine-card">
+          <span class="pulse-dot"></span>
+          <div><strong id="engine-badge-title">离线确定性引擎</strong><small id="engine-badge-sub">无需 API Key · 可复现演示</small></div>
+        </div>
+        <div class="user-card">
+          <span id="user-avatar" class="avatar avatar-agent">林</span>
+          <div class="user-meta"><strong id="user-name">—</strong><small id="user-role-label">—</small></div>
+          <button id="logout-btn" class="icon-button" type="button" title="退出登录" aria-label="退出登录">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3.5H4.5v13H8M12.5 6l4 4-4 4M16.5 10h-9"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menu-btn" class="mobile-menu-btn" type="button" aria-label="打开侧栏">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg>
+          </button>
+          <div>
+            <h1 id="page-title" class="page-title">对话工作台</h1>
+            <p id="page-subtitle" class="page-subtitle">描述设备现象，获得有出处的排查建议</p>
+          </div>
+        </div>
+        <div class="topbar-badges">
+          <span class="status-pill soft"><span class="pulse-dot"></span><span id="top-engine">演示引擎</span></span>
+          <span class="status-pill amber">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8 16 5v4.5c0 3.7-2.4 6.4-6 7.7-3.6-1.3-6-4-6-7.7V5l6-2.2Z"/></svg>
+            全合成数据
+          </span>
+        </div>
+      </header>
+
+      <!-- Chat view -->
+      <section id="chat-view" class="view">
+        <div id="chat-scroll" class="chat-scroll">
+          <div id="welcome" class="welcome">
+            <div class="welcome-kicker"><span></span> SERVICE PILOT / DEMO WORKSPACE</div>
+            <h2>从一个故障现象开始，<br>把判断、依据和行动连起来。</h2>
+            <p class="welcome-lead">我会先理解问题、查资料与演示业务数据，再给出建议。涉及创建工单时，只会生成提案，由主管人工批准后写入草稿。</p>
+            <div class="welcome-steps" aria-label="工作流程">
+              <div><span>1</span><b>理解诉求</b><small>意图 · 槽位</small></div><i></i>
+              <div><span>2</span><b>检索与核验</b><small>知识 + 工具</small></div><i></i>
+              <div><span>3</span><b>有据回答</b><small>引用校验</small></div><i></i>
+              <div><span>4</span><b>受控行动</b><small>人工审批</small></div>
+            </div>
+            <div class="suggestion-heading"><span>试试这些场景</span><small>点击即可发送</small></div>
+            <div class="suggestion-grid">
+              <button class="suggestion-card" type="button" data-suggestion="CAM-A1升级后一直离线，红灯快速闪烁，怎么排查？">
+                <span class="suggestion-icon sage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h11a2 2 0 0 1 2 2v6.5H4V8.5ZM17 11l3-1.5v6L17 14M8 5.5a2 2 0 1 1 4 0"/></svg></span>
+                <span class="suggestion-content"><strong>定位设备离线</strong><small>升级后离线、红灯快闪，如何逐步排查？</small></span>
+                <span class="suggestion-tag">诊断 · 引用</span>
+              </button>
+              <button class="suggestion-card" type="button" data-suggestion="查一下设备 DEMO-CAM-0001 的保修状态。">
+                <span class="suggestion-icon sky"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 5.5V11c0 4.4-2.7 7.8-7 9.5-4.3-1.7-7-5.1-7-9.5V5.5L12 3Z"/><path d="m8.7 11.7 2.1 2.1 4.4-4.7"/></svg></span>
+                <span class="suggestion-content"><strong>核实设备与保修</strong><small>调用演示业务系统，查询这台设备是否在保。</small></span>
+                <span class="suggestion-tag">工具查询</span>
+              </button>
+              <button class="suggestion-card" type="button" data-suggestion="DEMO-CAM-0001 升级后一直离线，红灯快闪，请帮我创建维修工单。">
+                <span class="suggestion-icon amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h4"/><path d="M15.5 16.5v3M14 18h3"/></svg></span>
+                <span class="suggestion-content"><strong>发起建单提案</strong><small>看系统如何先生成提案、等待主管审批，再写入草稿。</small></span>
+                <span class="suggestion-tag">人工审批</span>
+              </button>
+              <button class="suggestion-card" type="button" data-suggestion="工单 WO-DEMO-1001 现在处理到哪一步了？">
+                <span class="suggestion-icon violet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></span>
+                <span class="suggestion-content"><strong>追问工单进度</strong><small>查询工单状态，并理解 in_progress 具体含义。</small></span>
+                <span class="suggestion-tag">状态查询</span>
+              </button>
+            </div>
+          </div>
+          <div id="message-list" class="message-list" aria-live="polite"></div>
+        </div>
+        <div class="composer-area">
+          <form id="composer-form" class="composer">
+            <textarea id="composer-input" rows="1" maxlength="2000" placeholder="描述设备故障、询问保修政策，或输入工单号…" aria-label="输入消息"></textarea>
+            <button id="send-btn" class="send-btn" type="submit" aria-label="发送消息">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.5-6.5L4 12Z"/><path d="m11.5 13.5 4-4"/></svg>
+            </button>
+          </form>
+          <p class="composer-hint"><span>Enter 发送 · Shift + Enter 换行</span><span>建议需人工核对；建单写入须主管审批</span></p>
+        </div>
+      </section>
+
+      <!-- Approvals view -->
+      <section id="approvals-view" class="view hidden">
+        <div class="approvals-scroll">
+          <div class="page-intro">
+            <div>
+              <p class="eyebrow">HUMAN IN THE LOOP</p>
+              <h2>审批中心</h2>
+              <p>模型只能提出建单提案。只有主管批准后，服务端才会以固化参数和幂等键写入一张草稿工单。</p>
+            </div>
+            <div class="approval-stat">
+              <span id="approval-stat-number">0</span>
+              <small>待审批提案</small>
+            </div>
+          </div>
+          <div id="approvals-list" class="approvals-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Slide-over drawer for evidence + trace -->
+    <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+    <aside id="drawer" class="drawer hidden" aria-hidden="true">
+      <div class="drawer-head">
+        <div><p id="drawer-eyebrow" class="eyebrow">SOURCE</p><h3 id="drawer-title">证据详情</h3></div>
+        <button id="drawer-close" class="icon-button dark" type="button" aria-label="关闭面板">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+        </button>
+      </div>
+      <div id="drawer-body" class="drawer-body"></div>
+    </aside>
+  </div>
+
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

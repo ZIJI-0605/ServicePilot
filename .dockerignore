@@ -1,0 +1,13 @@
+.git
+.env
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+test-runtime
+.test-temp-xyz
+.pytest-tmp
+eval/.cache
+data/servicepilot.db*
+data/*.log
+docs/screenshots/*.webp

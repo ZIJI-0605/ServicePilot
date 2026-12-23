@@ -1,0 +1,618 @@
+{
+  "generated_at": "2026-12-20",
+  "notice": "全部由本仓库脚本生成的合成演示资料，非真实厂商手册或政策。",
+  "documents": [
+    {
+      "doc_id": "kb-cam-a1-offline-001",
+      "title": "CAM-A1 离线、未联网与指示灯告警排查",
+      "doc_type": "manual",
+      "device_models": [
+        "CAM-A1"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-cam-a1-upgrade-001",
+      "title": "CAM-A1 固件升级说明与升级失败恢复",
+      "doc_type": "manual",
+      "device_models": [
+        "CAM-A1"
+      ],
+      "version": "1.2",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-cam-a1-network-001",
+      "title": "CAM-A1 网络配置、IP 冲突与访问异常",
+      "doc_type": "manual",
+      "device_models": [
+        "CAM-A1"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-cam-a1-reset-001",
+      "title": "CAM-A1 忘记管理密码、恢复出厂与重置",
+      "doc_type": "manual",
+      "device_models": [
+        "CAM-A1"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-cam-a1-image-001",
+      "title": "CAM-A1 画面模糊、起雾与夜视异常",
+      "doc_type": "manual",
+      "device_models": [
+        "CAM-A1"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-cam-a1-power-001",
+      "title": "CAM-A1 无法上电、反复重启与供电检查",
+      "doc_type": "manual",
+      "device_models": [
+        "CAM-A1"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-nvr-b2-channel-001",
+      "title": "NVR-B2 通道离线与录像机无法上网排查",
+      "doc_type": "manual",
+      "device_models": [
+        "NVR-B2"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-nvr-b2-upgrade-001",
+      "title": "NVR-B2 固件升级与升级失败处理",
+      "doc_type": "manual",
+      "device_models": [
+        "NVR-B2"
+      ],
+      "version": "1.1",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-nvr-b2-storage-001",
+      "title": "NVR-B2 无可用硬盘、录像丢失与存储告警",
+      "doc_type": "manual",
+      "device_models": [
+        "NVR-B2"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-nvr-b2-network-001",
+      "title": "NVR-B2 网络访问、IP 冲突与时间同步",
+      "doc_type": "manual",
+      "device_models": [
+        "NVR-B2"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-nvr-b2-reset-001",
+      "title": "NVR-B2 恢复出厂、忘记密码与重置",
+      "doc_type": "manual",
+      "device_models": [
+        "NVR-B2"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-nvr-b2-maintenance-001",
+      "title": "NVR-B2 日常维护、风扇噪音与设备过热",
+      "doc_type": "manual",
+      "device_models": [
+        "NVR-B2"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-gw-c3-cloud-001",
+      "title": "GW-C3 云端离线、未注册与橙灯慢闪",
+      "doc_type": "manual",
+      "device_models": [
+        "GW-C3"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-gw-c3-upgrade-001",
+      "title": "GW-C3 固件升级与升级失败处理",
+      "doc_type": "manual",
+      "device_models": [
+        "GW-C3"
+      ],
+      "version": "1.1",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-gw-c3-certificate-001",
+      "title": "GW-C3 证书过期、红灯快闪与云平台注册失败",
+      "doc_type": "manual",
+      "device_models": [
+        "GW-C3"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-gw-c3-network-001",
+      "title": "GW-C3 上联网络、DNS、NTP 与断线重连",
+      "doc_type": "manual",
+      "device_models": [
+        "GW-C3"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-gw-c3-reset-001",
+      "title": "GW-C3 恢复出厂、重置与离线缓存说明",
+      "doc_type": "manual",
+      "device_models": [
+        "GW-C3"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "kb-gw-c3-maintenance-001",
+      "title": "GW-C3 散热、安装环境与日常巡检",
+      "doc_type": "manual",
+      "device_models": [
+        "GW-C3"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "pol-warranty-period-001",
+      "title": "标准保修期、起算日与查询口径",
+      "doc_type": "policy",
+      "device_models": [],
+      "version": "1.1",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "pol-warranty-scope-001",
+      "title": "保修范围、免责情形与进水跌落",
+      "doc_type": "policy",
+      "device_models": [],
+      "version": "1.1",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "pol-out-of-warranty-001",
+      "title": "保外维修、检测费与报价确认",
+      "doc_type": "policy",
+      "device_models": [],
+      "version": "1.1",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "pol-onsite-service-001",
+      "title": "上门服务时效、适用条件与承诺边界",
+      "doc_type": "policy",
+      "device_models": [],
+      "version": "1.1",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "pol-parts-consumables-001",
+      "title": "电源适配器、线缆与耗材保修",
+      "doc_type": "policy",
+      "device_models": [],
+      "version": "1.1",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "pol-return-exchange-001",
+      "title": "7 日退货与 15 日换货规则",
+      "doc_type": "policy",
+      "device_models": [],
+      "version": "1.1",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "pol-work-order-status-001",
+      "title": "工单状态定义与草稿含义",
+      "doc_type": "policy",
+      "device_models": [],
+      "version": "1.1",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "pol-data-privacy-001",
+      "title": "售后数据安全、账号与隐私规范",
+      "doc_type": "policy",
+      "device_models": [],
+      "version": "1.1",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "sop-first-response-001",
+      "title": "售后首次响应与信息采集规范",
+      "doc_type": "sop",
+      "device_models": [],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "sop-offline-triage-001",
+      "title": "设备离线通用分诊顺序",
+      "doc_type": "sop",
+      "device_models": [],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "sop-escalation-matrix-001",
+      "title": "二线升级矩阵与必须转人工的情形",
+      "doc_type": "sop",
+      "device_models": [],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "sop-safety-001",
+      "title": "设备安全和人身安全优先原则",
+      "doc_type": "sop",
+      "device_models": [],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "sop-serial-check-001",
+      "title": "序列号、型号与工单号核对",
+      "doc_type": "sop",
+      "device_models": [],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "sop-work-order-approval-001",
+      "title": "维修工单创建与人工审批规范",
+      "doc_type": "sop",
+      "device_models": [],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "sop-customer-communication-001",
+      "title": "坐席沟通、承诺边界与升级说明",
+      "doc_type": "sop",
+      "device_models": [],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "sop-firmware-upgrade-001",
+      "title": "固件升级前确认与升级后验收",
+      "doc_type": "sop",
+      "device_models": [],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "case-cam-offline-poe-001",
+      "title": "CAM-A1 升级后离线的误判：PoE 端口供电不足",
+      "doc_type": "resolved_case",
+      "device_models": [
+        "CAM-A1"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "case-cam-redflash-mismatch-001",
+      "title": "CAM-A1 红灯快闪：固件包型号不匹配",
+      "doc_type": "resolved_case",
+      "device_models": [
+        "CAM-A1"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "case-cam-ip-conflict-001",
+      "title": "CAM-A1 管理页打不开：静态 IP 冲突",
+      "doc_type": "resolved_case",
+      "device_models": [
+        "CAM-A1"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "case-cam-image-fog-001",
+      "title": "CAM-A1 画面起雾：外壳密封受损",
+      "doc_type": "resolved_case",
+      "device_models": [
+        "CAM-A1"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "case-nvr-no-disk-001",
+      "title": "NVR-B2 橙灯慢闪：硬盘托架未插紧",
+      "doc_type": "resolved_case",
+      "device_models": [
+        "NVR-B2"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "case-nvr-channel-offline-001",
+      "title": "NVR-B2 部分通道离线：摄像机侧断电",
+      "doc_type": "resolved_case",
+      "device_models": [
+        "NVR-B2"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "case-nvr-time-offset-001",
+      "title": "NVR-B2 录像时间不准：NTP 不可达",
+      "doc_type": "resolved_case",
+      "device_models": [
+        "NVR-B2"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "case-gw-cert-expired-001",
+      "title": "GW-C3 红灯快闪：证书过期",
+      "doc_type": "resolved_case",
+      "device_models": [
+        "GW-C3"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "case-gw-time-skew-001",
+      "title": "GW-C3 橙灯慢闪：系统时间偏差导致 TLS 失败",
+      "doc_type": "resolved_case",
+      "device_models": [
+        "GW-C3"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "case-gw-cache-reset-001",
+      "title": "GW-C3 重置后短时离线：离线缓存补传",
+      "doc_type": "resolved_case",
+      "device_models": [
+        "GW-C3"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "case-nvr-storage-full-001",
+      "title": "NVR-B2 录像缺失：硬盘已满且循环覆盖关闭",
+      "doc_type": "resolved_case",
+      "device_models": [
+        "NVR-B2"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    },
+    {
+      "doc_id": "case-cam-upgrade-right-001",
+      "title": "CAM-A1 V3.7.6 升级成功后的重启等待",
+      "doc_type": "resolved_case",
+      "device_models": [
+        "CAM-A1"
+      ],
+      "version": "1.0",
+      "effective_date": "2026-11-01",
+      "status": "active",
+      "language": "zh-CN",
+      "source_type": "synthetic",
+      "license": "project-synthetic"
+    }
+  ]
+}
